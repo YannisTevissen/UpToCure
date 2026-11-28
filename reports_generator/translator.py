@@ -121,6 +121,8 @@ def translate_markdown_llm(content: str, src: str, tgt: str, client: LLMClient) 
             meta[key] = _capitalize(translated)
     if source_title and (reviewed := known_name(source_title, tgt)):
         meta["title"] = reviewed
+    # Lets the refresh job re-translate the catalog when the model changes.
+    meta["translated_with"] = client.config.translation_model
     # Keep the body H1 in sync with the translated title: the line translator
     # occasionally leaves headings in the source language.
     title = meta.get("title")

@@ -57,6 +57,7 @@ REQUESTS_DIR = Path(
 
 FRONT_MATTER_DATE_RE = re.compile(r"^date:\s*['\"]?(\d{4}-\d{2}-\d{2})", re.MULTILINE)
 FIRST_PUBLISHED_RE = re.compile(r"^first_published:\s*['\"]?(\d{4}-\d{2}-\d{2})", re.MULTILINE)
+TRANSLATED_WITH_RE = re.compile(r"^translated_with:\s*['\"]?([^'\"\n]+?)['\"]?\s*$", re.MULTILINE)
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
 
 
@@ -243,11 +244,33 @@ def select_generations(diseases: list[str], en_dir: Path, *, max_age_days: int,
     return selected[:limit]
 
 
-def select_translations(diseases: list[str], reports_root: Path,
-                        languages: list[str]) -> list[tuple[str, str]]:
-    """(disease, lang) pairs whose translation is missing or older than the EN source."""
+def translated_with(path: Path) -> str | None:
+    """Model recorded in a translation's front-matter (None for older files)."""
+    try:
+        match = TRANSLATED_WITH_RE.search(path.read_text(encoding="utf-8")[:3000])
+    except OSError:
+        return None
+    return match.group(1).strip() if match else None
+
+
+def select_translations(
+    diseases: list[str],
+    reports_root: Path,
+    languages: list[str],
+    *,
+    current_model: str | None = None,
+    max_retranslations: int = 0,
+) -> list[tuple[str, str]]:
+    """(disease, lang) pairs to translate, most urgent first.
+
+    1. Missing translations, or ones older than the EN source.
+    2. Up to `max_retranslations` translations made with a model other than
+       `current_model` (e.g. gpt-5-nano, which dropped links), so a model
+       switch upgrades the whole catalog over a few nights.
+    """
     en_dir = reports_root / "en"
     pairs: list[tuple[str, str]] = []
+    retranslate: list[tuple[str, str]] = []
     for disease in diseases:
         src = en_dir / f"{disease}.md"
         if not src.exists():
@@ -256,7 +279,9 @@ def select_translations(diseases: list[str], reports_root: Path,
             dst = reports_root / lang / f"{disease}.md"
             if not dst.exists() or _report_date(dst) < _report_date(src):
                 pairs.append((disease, lang))
-    return pairs
+            elif current_model and translated_with(dst) != current_model:
+                retranslate.append((disease, lang))
+    return pairs + retranslate[:max(0, max_retranslations)]
 
 
 # ----- main -----------------------------------------------------------------------
@@ -269,6 +294,9 @@ def run(argv=None) -> int:
                     default=int(os.environ.get("REFRESH_MAX_AGE_DAYS", "30")))
     ap.add_argument("--backend", default=None,
                     help="Research backend override (default: RESEARCH_BACKEND env)")
+    ap.add_argument("--max-retranslations", type=int,
+                    default=int(os.environ.get("REFRESH_MAX_RETRANSLATIONS_PER_RUN", "60")),
+                    help="Translations made by an older model to redo per run")
     ap.add_argument("--dry-run", action="store_true",
                     help="Only report what would be done")
     args = ap.parse_args(argv)
@@ -319,7 +347,10 @@ def run(argv=None) -> int:
     )
 
     if args.dry_run:
-        translations = select_translations(diseases, reports_root, languages)
+        translations = select_translations(
+            diseases, reports_root, languages,
+            current_model=config.translation_model, max_retranslations=args.max_retranslations,
+        )
         logger.info("Dry run. Would generate: %s", to_generate)
         logger.info("Dry run. Would translate: %d file(s)", len(translations))
         return 0
@@ -341,7 +372,12 @@ def run(argv=None) -> int:
             logger.exception("Failed to generate %s", disease)
             summary["errors"].append(f"generate {disease}: {exc}")
 
-    for disease, lang in select_translations(diseases, reports_root, languages):
+    translations = select_translations(
+        diseases, reports_root, languages,
+        current_model=config.translation_model, max_retranslations=args.max_retranslations,
+    )
+    logger.info("Translations this run: %d (model %s)", len(translations), config.translation_model)
+    for disease, lang in translations:
         if ledger.month_total() >= budget:
             logger.warning("Monthly budget $%.2f reached, stopping translation", budget)
             summary["stopped_by_budget"] = True

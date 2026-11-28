@@ -140,7 +140,11 @@ The site updates itself: a systemd timer on the server runs
    into a monthly ledger, and the run stops as soon as `MONTHLY_BUDGET_USD`
    (default $30) is reached. Token usage and cost are stamped into each
    report's front-matter.
-4. **Publishes instantly** — reports are written to the content directory the
+4. **Keeps translations current** — every translation records the model that
+   made it (`translated_with`). When `LLM_TRANSLATION_MODEL` changes, up to
+   `REFRESH_MAX_RETRANSLATIONS_PER_RUN` (default 60) older translations are
+   redone each run, after any missing ones.
+5. **Publishes instantly** — reports are written to the content directory the
    Flask app serves from (`UPTOCURE_REPORTS_DIR`), no deploy needed.
 
 Progress is visible at `/api/status`. Server setup lives in
