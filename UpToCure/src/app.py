@@ -35,8 +35,11 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from src import og, seo
 from src import parser as report_parser
 from src.i18n import (
+    DEFAULT_LANG,
     LANG_LOCALES,
     LANG_NAMES,
+    LANG_SHORT,
+    LANG_TAGS,
     SUPPORTED_LANGS,
     normalise_lang,
     t,
@@ -93,7 +96,7 @@ FR_MONTHS = (
 
 
 def format_date(iso_date: str, lang: str) -> str:
-    """'2026-11-13' -> 'November 13, 2026' (en) / '13 novembre 2026' (fr)."""
+    """'2026-11-13' -> 'November 13, 2026' / '13 novembre 2026' / '2026年11月13日'."""
     try:
         parsed = dt.date.fromisoformat(iso_date)
     except (TypeError, ValueError):
@@ -101,6 +104,8 @@ def format_date(iso_date: str, lang: str) -> str:
     if lang == "fr":
         day = "1er" if parsed.day == 1 else str(parsed.day)
         return f"{day} {FR_MONTHS[parsed.month - 1]} {parsed.year}"
+    if lang == "zh":
+        return f"{parsed.year}年{parsed.month}月{parsed.day}日"
     return f"{parsed.strftime('%B')} {parsed.day}, {parsed.year}"
 
 
@@ -133,20 +138,56 @@ def _inject_globals():
     }
 
 
-def _base_context(lang: str, *, slug: str | None = None, search_query: str | None = None) -> dict:
+def available_langs(slug: str | None = None) -> list[str]:
+    """Languages with content: those holding this report, or any report at all.
+
+    A language appears in hreflang, the sitemap and the switcher only once it
+    has pages, so a newly added language never exposes empty pages.
+    """
+    langs = []
+    for code in SUPPORTED_LANGS:
+        if slug:
+            if report_parser.get_report(str(REPORTS_DIR), code, slug):
+                langs.append(code)
+        elif code == DEFAULT_LANG or report_parser.list_reports(str(REPORTS_DIR), code):
+            langs.append(code)
+    return langs
+
+
+def _base_context(
+    lang: str,
+    *,
+    slug: str | None = None,
+    search_query: str | None = None,
+    page: str = "home",
+) -> dict:
     """Build common template context (i18n, alternates, JSON-LD)."""
     lang = normalise_lang(lang)
-    alternates = seo.language_alternates(slug=slug)
-    alt_url_en = next((a["url"] for a in alternates if a["lang"] == "en"), seo.home_url("en"))
-    alt_url_fr = next((a["url"] for a in alternates if a["lang"] == "fr"), seo.home_url("fr"))
+    langs = available_langs(slug)
+    if lang not in langs:
+        langs.append(lang)
+    alternates = seo.language_alternates(slug=slug, langs=langs, page=page)
+    lang_options = [
+        {
+            "code": a["lang"],
+            "tag": a["hreflang"],
+            "name": LANG_NAMES.get(a["lang"], a["lang"]),
+            "short": LANG_SHORT.get(a["lang"], a["lang"].upper()),
+            "url": a["url"],
+        }
+        for a in alternates
+        if a["lang"] != "x-default"
+    ]
     return {
         "lang": lang,
+        "html_lang": LANG_TAGS.get(lang, lang),
         "locale": LANG_LOCALES.get(lang, "en_US"),
         "t": lambda key, **kw: t(key, lang, **kw),
         "alternates": alternates,
+        "lang_options": lang_options,
         "home_url": seo.home_url(lang),
-        "alt_url_en": alt_url_en,
-        "alt_url_fr": alt_url_fr,
+        "methodology_url": seo.methodology_url(lang),
+        "feed_url": seo.feed_url(lang),
         "jsonld_website": seo.jsonld_website(lang),
         "jsonld_organization": seo.jsonld_organization(),
         "search_query": search_query,
@@ -186,8 +227,8 @@ def _apply_default_headers(response: Response) -> Response:
     return _security_headers(response)
 
 
-# Paths whose canonical form ends with a slash.
-_SLASH_CANONICAL = {"/", "/fr/"}
+# Paths whose canonical form ends with a slash (language home pages).
+_SLASH_CANONICAL = {"/"} | {f"/{code}/" for code in SUPPORTED_LANGS if code != DEFAULT_LANG}
 
 
 @app.before_request
@@ -248,13 +289,17 @@ def _index_letters(reports) -> list[str]:
 
 def _render_home(lang: str):
     reports = report_parser.list_reports(str(REPORTS_DIR), lang)
+    if lang == "zh":
+        # Character order is meaningless to readers: keep the catalog order
+        # shared with the other languages (by English name) and skip A–Z jumps.
+        reports = sorted(reports, key=lambda r: r.slug)
     recent = _recent_slugs(reports)
     ctx = _base_context(lang)
     ctx.update(
         reports=reports,
         recent_slugs=recent,
         featured_reports=_featured_reports(reports, recent),
-        index_letters=_index_letters(reports),
+        index_letters=[] if lang == "zh" else _index_letters(reports),
         jsonld_list=seo.jsonld_item_list(reports, lang),
     )
     response = Response(render_template("home.html", **ctx))
@@ -266,27 +311,44 @@ def home_en():
     return _render_home("en")
 
 
-@app.route("/fr/")
-def home_fr():
-    return _render_home("fr")
+# Route converter matching only the non-default language codes ("fr", "zh"), so
+# "/<lang>" never swallows top-level files like /styles.css.
+LANG_PREFIX = "<any({}):lang>".format(", ".join(c for c in SUPPORTED_LANGS if c != DEFAULT_LANG))
 
 
-@app.route("/fr", strict_slashes=True)
-def home_fr_no_slash():
-    return redirect(seo.home_url("fr"), code=301)
+def _require_lang_section(lang: str) -> None:
+    """404 for unknown languages and for languages that have no reports yet."""
+    if lang == DEFAULT_LANG or lang not in ALLOWED_LANGS or lang not in available_langs():
+        abort(404)
+
+
+@app.route(f"/{LANG_PREFIX}/")
+def home_localized(lang: str):
+    _require_lang_section(lang)
+    return _render_home(lang)
+
+
+@app.route(f"/{LANG_PREFIX}")
+def home_localized_no_slash(lang: str):
+    _require_lang_section(lang)
+    return redirect(seo.home_url(lang), code=301)
+
+
+def _render_methodology(lang: str):
+    ctx = _base_context(lang, page="methodology")
+    return _cache(Response(render_template("methodology.html", **ctx)), seconds=86400)
 
 
 @app.route("/methodology")
 @app.route("/methodology.html")  # legacy
 def methodology_en():
-    ctx = _base_context("en")
-    return _cache(Response(render_template("methodology.html", **ctx)), seconds=86400)
+    return _render_methodology("en")
 
 
-@app.route("/fr/methodology")
-def methodology_fr():
-    ctx = _base_context("fr")
-    return _cache(Response(render_template("methodology.html", **ctx)), seconds=86400)
+@app.route(f"/{LANG_PREFIX}/methodology")
+def methodology_localized(lang: str):
+    _require_lang_section(lang)
+    return _render_methodology(lang)
 
 
 @app.route("/reports/<lang>/<slug>")
@@ -304,10 +366,18 @@ def report_page(lang: str, slug: str):
     rng = random.Random(slug)
     related = rng.sample(all_reports, k=min(6, len(all_reports))) if all_reports else []
 
-    other_lang = "fr" if lang == "en" else "en"
-    other_lang_report = report_parser.get_report(str(REPORTS_DIR), other_lang, slug)
-    other_url = seo.report_url(other_lang, slug) if other_lang_report else None
-    other_title = other_lang_report.title if other_lang_report else None
+    other_languages = []
+    for code in SUPPORTED_LANGS:
+        if code == lang:
+            continue
+        other = report_parser.get_report(str(REPORTS_DIR), code, slug)
+        if other:
+            other_languages.append({
+                "code": code,
+                "tag": LANG_TAGS.get(code, code),
+                "url": seo.report_url(code, slug),
+                "label": f"{LANG_NAMES.get(code, code)} — {other.title}",
+            })
 
     ctx = _base_context(lang, slug=slug)
     canonical = seo.report_url(lang, slug)
@@ -329,9 +399,7 @@ def report_page(lang: str, slug: str):
         jsonld_report=seo.jsonld_report(report, lang),
         jsonld_breadcrumb=seo.jsonld_breadcrumb(breadcrumb_items),
         related=related[:6],
-        other_language_url=other_url,
-        other_language_code=other_lang,
-        other_language_name=LANG_NAMES.get(other_lang, other_lang) + (f" — {other_title}" if other_title else ""),
+        other_languages=other_languages,
     )
     return _cache(Response(render_template("report.html", **ctx)), seconds=900)
 
@@ -373,31 +441,31 @@ def robots_txt():
 @app.route("/sitemap.xml")
 def sitemap_xml():
     urls: list[dict] = []
+    langs = available_langs()
+    reports_by_lang = {code: report_parser.list_reports(str(REPORTS_DIR), code) for code in langs}
+    slugs_by_lang = {code: {r.slug for r in reports} for code, reports in reports_by_lang.items()}
 
-    for lang in SUPPORTED_LANGS:
+    for lang in langs:
         urls.append({
             "loc": seo.home_url(lang),
             "changefreq": "daily",
             "priority": "1.0",
-            "alternates": seo.language_alternates(),
+            "alternates": seo.language_alternates(langs=langs),
         })
-        methodology_alternates = [
-            {"lang": code, "url": seo.methodology_url(code)} for code in SUPPORTED_LANGS
-        ]
-        methodology_alternates.append({"lang": "x-default", "url": seo.methodology_url("en")})
         urls.append({
             "loc": seo.methodology_url(lang),
             "changefreq": "monthly",
             "priority": "0.4",
-            "alternates": methodology_alternates,
+            "alternates": seo.language_alternates(langs=langs, page="methodology"),
         })
-        for report in report_parser.list_reports(str(REPORTS_DIR), lang):
+        for report in reports_by_lang[lang]:
+            report_langs = [code for code in langs if report.slug in slugs_by_lang[code]]
             urls.append({
                 "loc": seo.report_url(lang, report.slug),
                 "lastmod": report.date_iso or dt.date.today().isoformat(),
                 "changefreq": "weekly",
                 "priority": "0.8",
-                "alternates": seo.language_alternates(slug=report.slug),
+                "alternates": seo.language_alternates(slug=report.slug, langs=report_langs),
             })
 
     lines = [
@@ -414,7 +482,7 @@ def sitemap_xml():
         lines.append(f"    <priority>{entry['priority']}</priority>")
         for alt in entry["alternates"]:
             lines.append(
-                f'    <xhtml:link rel="alternate" hreflang="{alt["lang"]}" href="{alt["url"]}"/>'
+                f'    <xhtml:link rel="alternate" hreflang="{alt["hreflang"]}" href="{alt["url"]}"/>'
             )
         lines.append("  </url>")
     lines.append("</urlset>")
@@ -457,8 +525,8 @@ def _render_feed(lang: str):
         f"    <title>UpToCure — {escape(t('all_reports_heading', lang))}</title>\n"
         f"    <link>{escape(seo.home_url(lang))}</link>\n"
         f"    <description>{escape(t('site_description', lang))}</description>\n"
-        f"    <language>{lang}</language>\n"
-        f'    <atom:link href="{escape(seo.site_url("/feed.xml" if lang == "en" else f"/{lang}/feed.xml"))}" rel="self" type="application/rss+xml"/>\n'
+        f"    <language>{LANG_TAGS.get(lang, lang).lower()}</language>\n"
+        f'    <atom:link href="{escape(seo.feed_url(lang))}" rel="self" type="application/rss+xml"/>\n'
         + "\n".join(items) + "\n"
         "  </channel>\n"
         "</rss>\n"
@@ -471,9 +539,10 @@ def feed_en():
     return _render_feed("en")
 
 
-@app.route("/fr/feed.xml")
-def feed_fr():
-    return _render_feed("fr")
+@app.route(f"/{LANG_PREFIX}/feed.xml")
+def feed_localized(lang: str):
+    _require_lang_section(lang)
+    return _render_feed(lang)
 
 
 # ----- legacy hash redirect --------------------------------------------------

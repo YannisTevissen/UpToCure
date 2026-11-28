@@ -62,6 +62,16 @@ jobs:
                     /etc/systemd/system/
             sudo systemctl daemon-reload
             sudo systemctl enable --now uptocure-refresh.timer
+            # CJK font so Chinese Open Graph cards render (installed once).
+            if ! dpkg -s fonts-noto-cjk >/dev/null 2>&1; then
+              sudo apt-get update -qq
+              sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq fonts-noto-cjk
+            fi
+            # gpt-5-nano shuts down 2026-12-11: translate with gpt-6-luna.
+            if [ -f /etc/uptocure/refresh.env ]; then
+              sudo sed -i 's/^LLM_TRANSLATION_MODEL=gpt-5-nano$/LLM_TRANSLATION_MODEL=gpt-6-luna/' /etc/uptocure/refresh.env
+              sudo grep -E '^LLM_TRANSLATION_MODEL=' /etc/uptocure/refresh.env || true
+            fi
             sudo systemctl reload-or-restart uptocure
             # Wait until /healthz is healthy (up to 30 s)
             for i in $(seq 1 60); do

@@ -53,21 +53,26 @@ MD_LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 # text fallback (we don't try to render emphasis in summaries).
 MD_INLINE_NOISE_RE = re.compile(r"[*_`]+")
 SUMMARY_MAX_CHARS = 240
-# Search engines show ~155-160 characters of a meta description.
+# Search engines show ~155-160 characters of a meta description, and about half
+# as many CJK characters (each is roughly twice as wide).
 META_DESCRIPTION_MAX_CHARS = 158
+META_DESCRIPTION_MAX_CHARS_BY_LANG = {"zh": 80}
+SUMMARY_MAX_CHARS_BY_LANG = {"zh": 120}
 
 # Template summaries written into the front-matter by older generator versions.
 # They say nothing specific, so the first real paragraph is used instead.
 BOILERPLATE_SUMMARY_RE = re.compile(
-    r"^(recent research efforts aimed at curing|des efforts de recherche r[ée]cents visant [àa] gu[ée]rir)\b",
+    r"^(recent research efforts aimed at curing|des efforts de recherche r[ée]cents visant [àa] gu[ée]rir)\b"
+    r"|^(近期|最近)?[^。]{0,12}(旨在|致力于)?治愈.{0,40}的(近期|最新)?研究(工作|努力)?。?$",
     re.IGNORECASE,
 )
 
 # Section headings the translator sometimes leaves in English.
 LOCALIZED_HEADINGS: dict[str, dict[str, str]] = {
     "fr": {"references": "Références", "sources": "Sources", "overview": "Vue d'ensemble"},
+    "zh": {"references": "参考文献", "sources": "来源", "overview": "概述"},
 }
-REFERENCE_HEADINGS = {"references", "références", "sources", "bibliography", "bibliographie"}
+REFERENCE_HEADINGS = {"references", "références", "sources", "bibliography", "bibliographie", "参考文献", "来源"}
 
 # Lines we skip when looking for the first real paragraph inside a chunk.
 _SKIP_LINE_PREFIXES = ("#", "---", ">")
@@ -266,7 +271,7 @@ def _truncate_segment(text: str, limit: int) -> tuple[str, bool]:
     window = text[:limit].rstrip()
     # Prefer a sentence-ish break in the back half of the window.
     soft_floor = int(limit * 0.55)
-    for sep in (". ", "; ", " — ", " – ", ", "):
+    for sep in (". ", "。", "; ", "；", " — ", " – ", ", ", "，"):
         idx = window.rfind(sep)
         if idx >= soft_floor:
             return window[: idx + 1].rstrip(), True
@@ -401,8 +406,13 @@ def _parse_file(path: str, mtime_ns: int, language: str) -> Report:
     if BOILERPLATE_SUMMARY_RE.match(front_summary):
         front_summary = ""
     summary_source = (front_summary or _first_paragraph(body)).strip()
-    summary_text, summary_html = _build_summary(summary_source)
-    meta_description, _ = _build_summary(summary_source, limit=META_DESCRIPTION_MAX_CHARS)
+    summary_text, summary_html = _build_summary(
+        summary_source, limit=SUMMARY_MAX_CHARS_BY_LANG.get(language, SUMMARY_MAX_CHARS)
+    )
+    meta_description, _ = _build_summary(
+        summary_source,
+        limit=META_DESCRIPTION_MAX_CHARS_BY_LANG.get(language, META_DESCRIPTION_MAX_CHARS),
+    )
 
     html = markdown.markdown(body, extensions=MARKDOWN_EXTENSIONS)
     html, toc = _enhance_html(html)

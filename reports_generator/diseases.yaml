@@ -115,3 +115,4 @@ diseases:
 # Languages to translate into (English is always the source).
 target_languages:
   - fr
+  - zh

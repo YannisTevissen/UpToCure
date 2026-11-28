@@ -46,7 +46,7 @@
 
 <p class="trust-banner" role="note">
     {{ t('trust_banner') }}
-    <a href="{{ '/methodology' if lang == 'en' else '/fr/methodology' }}">{{ t('methodology_link') }}</a>
+    <a href="{{ methodology_url }}">{{ t('methodology_link') }}</a>
 </p>
 
 {% if featured_reports %}
@@ -78,19 +78,22 @@
             autocomplete="off">
     </div>
 
+    {% if index_letters %}
     <nav class="letter-jump" aria-label="{{ t('browse_jump_label') }}">
         {% for letter in index_letters %}
         <a href="#letter-{{ letter }}" data-letter-jump="{{ letter }}">{{ letter }}</a>
         {% endfor %}
     </nav>
+    {% endif %}
 
     <ul class="report-index-list" id="reportIndexList">
         {% for report in reports %}
         {% set letter = (report.title[0]|upper) if report.title else '#' %}
         {% set prev_letter = (loop.previtem.title[0]|upper) if not loop.first and loop.previtem.title else '' %}
+        {% set new_letter = index_letters and (loop.first or letter != prev_letter) %}
         <li data-browse-item data-title="{{ report.title }}" data-letter="{{ letter }}"
-            {% if loop.first or letter != prev_letter %}id="letter-{{ letter }}"{% endif %}>
-            {% if loop.first or letter != prev_letter %}
+            {% if new_letter %}id="letter-{{ letter }}"{% endif %}>
+            {% if new_letter %}
             <span class="letter-marker" aria-hidden="true">{{ letter }}</span>
             {% endif %}
             <a href="/reports/{{ lang }}/{{ report.slug }}">

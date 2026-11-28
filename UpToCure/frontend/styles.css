@@ -40,8 +40,8 @@
 
     --transition: 0.2s ease;
 
-    --font-body: 'IBM Plex Sans', 'Segoe UI', sans-serif;
-    --font-display: 'Source Serif 4', 'Iowan Old Style', 'Palatino Linotype', Palatino, serif;
+    --font-body: 'IBM Plex Sans', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+    --font-display: 'Source Serif 4', 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Songti SC', 'Noto Serif SC', 'PingFang SC', serif;
     --font-size-body: 1.0625rem;
     --line-height-body: 1.7;
 

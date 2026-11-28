@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -29,6 +30,20 @@ _BOLD_FONTS = (
     "/System/Library/Fonts/Supplemental/Georgia Bold.ttf",
     "/Library/Fonts/Arial Bold.ttf",
 )
+# CJK-capable fonts, used when the text contains Chinese/Japanese/Korean.
+# Production installs fonts-noto-cjk (see .github/workflows/deploy.yml).
+_CJK_BOLD_FONTS = (
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc",
+    "/System/Library/Fonts/PingFang.ttc",
+    "/System/Library/Fonts/STHeiti Medium.ttc",
+)
+_CJK_REGULAR_FONTS = (
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/System/Library/Fonts/PingFang.ttc",
+    "/System/Library/Fonts/STHeiti Light.ttc",
+)
+_CJK_RE = re.compile(r"[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]")
 _REGULAR_FONTS = (
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     "/System/Library/Fonts/Supplemental/Arial.ttf",
@@ -36,19 +51,41 @@ _REGULAR_FONTS = (
 )
 
 
+def _has_cjk(text: str) -> bool:
+    return bool(_CJK_RE.search(text))
+
+
 @lru_cache(maxsize=32)
-def _font(bold: bool, size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    for candidate in _BOLD_FONTS if bold else _REGULAR_FONTS:
+def _font(bold: bool, size: int, cjk: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    if cjk:
+        candidates = _CJK_BOLD_FONTS if bold else _CJK_REGULAR_FONTS
+    else:
+        candidates = _BOLD_FONTS if bold else _REGULAR_FONTS
+    for candidate in candidates:
         if Path(candidate).exists():
             return ImageFont.truetype(candidate, size)
+    if cjk:
+        logger.warning("No CJK font installed; Chinese OG text will not render")
     return ImageFont.load_default(size=size)
+
+
+def _tokens(text: str) -> list[str]:
+    """Words for Latin text; single characters for CJK runs (no spaces there)."""
+    tokens: list[str] = []
+    for word in text.split():
+        if _has_cjk(word):
+            tokens.extend(re.findall(r"[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]|[^\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]+", word))
+        else:
+            tokens.append(word)
+    return tokens
 
 
 def _wrap(draw: ImageDraw.ImageDraw, text: str, font, max_width: int) -> list[str]:
     lines: list[str] = []
     current = ""
-    for word in text.split():
-        candidate = f"{current} {word}".strip()
+    for word in _tokens(text):
+        joiner = "" if (_has_cjk(word) or _has_cjk(current[-1:])) else " "
+        candidate = f"{current}{joiner}{word}".strip()
         if draw.textlength(candidate, font=font) <= max_width or not current:
             current = candidate
         else:
@@ -60,12 +97,13 @@ def _wrap(draw: ImageDraw.ImageDraw, text: str, font, max_width: int) -> list[st
 
 
 def _fit_title(draw: ImageDraw.ImageDraw, title: str, max_width: int, max_lines: int = 3):
+    cjk = _has_cjk(title)
     for size in (84, 76, 68, 60, 54, 48):
-        font = _font(True, size)
+        font = _font(True, size, cjk)
         lines = _wrap(draw, title, font, max_width)
         if len(lines) <= max_lines:
             return font, lines, size
-    font = _font(True, 48)
+    font = _font(True, 48, cjk)
     lines = _wrap(draw, title, font, max_width)[:max_lines]
     lines[-1] = lines[-1].rstrip(".,;: ") + "…"
     return font, lines, 48
@@ -95,8 +133,8 @@ def _draw(title: str, subtitle: str, footer: str, logo_path: Path | None) -> Ima
         draw.text((x, y), line, font=font, fill=TEXT)
         y += line_height
 
-    draw.text((x, y + 18), subtitle, font=_font(False, 34), fill=ACCENT)
-    draw.text((x, HEIGHT - MARGIN - 28), footer, font=_font(False, 28), fill=MUTED)
+    draw.text((x, y + 18), subtitle, font=_font(False, 34, _has_cjk(subtitle)), fill=ACCENT)
+    draw.text((x, HEIGHT - MARGIN - 28), footer, font=_font(False, 28, _has_cjk(footer)), fill=MUTED)
     return image
 
 
@@ -104,7 +142,7 @@ def render_card(
     *, title: str, subtitle: str, footer: str, cache_dir: Path, logo_path: Path | None = None
 ) -> Path:
     """Return the path of the PNG card, rendering it on first request."""
-    key = hashlib.sha256(f"v1|{title}|{subtitle}|{footer}".encode()).hexdigest()[:24]
+    key = hashlib.sha256(f"v2|{title}|{subtitle}|{footer}".encode()).hexdigest()[:24]
     target = cache_dir / f"{key}.png"
     if target.exists():
         return target

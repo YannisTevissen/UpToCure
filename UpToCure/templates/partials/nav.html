@@ -7,23 +7,24 @@
 
         <nav class="nav-links" aria-label="Primary">
             <a href="{{ home_url }}#all-reports">{{ t('browse_heading') }}</a>
-            <a href="{{ '/methodology' if lang == 'en' else '/fr/methodology' }}">{{ t('nav_methodology') }}</a>
+            <a href="{{ methodology_url }}">{{ t('nav_methodology') }}</a>
         </nav>
 
         <div class="nav-controls">
             <div class="language-selector">
                 <label class="visually-hidden" for="languageSelect">{{ t('nav_language') }}</label>
-                <select id="languageSelect" data-language-switcher data-current="{{ lang }}"
-                        data-en-url="{{ alt_url_en }}" data-fr-url="{{ alt_url_fr }}">
-                    <option value="en" {% if lang == 'en' %}selected{% endif %}>English</option>
-                    <option value="fr" {% if lang == 'fr' %}selected{% endif %}>Français</option>
+                <select id="languageSelect" data-language-switcher data-current="{{ lang }}">
+                    {% for option in lang_options %}
+                    <option value="{{ option.code }}" data-url="{{ option.url }}" lang="{{ option.tag }}"
+                            {% if option.code == lang %}selected{% endif %}>{{ option.name }}</option>
+                    {% endfor %}
                 </select>
             </div>
-            <a class="lang-link" href="{{ alt_url_en if lang != 'en' else alt_url_fr }}"
-               hreflang="{{ 'en' if lang != 'en' else 'fr' }}"
-               lang="{{ 'en' if lang != 'en' else 'fr' }}">
-                {{ 'EN' if lang != 'en' else 'FR' }}
+            {% for option in lang_options if option.code != lang %}
+            <a class="lang-link" href="{{ option.url }}" hreflang="{{ option.tag }}" lang="{{ option.tag }}">
+                {{ option.short }}
             </a>
+            {% endfor %}
         </div>
     </div>
 </header>

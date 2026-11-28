@@ -28,10 +28,23 @@ const STRINGS = {
         shareEmail: 'Email', shareCopy: 'Copier le lien',
         copied: 'Lien copié dans le presse-papiers',
     },
+    zh: {
+        loading: '加载中…',
+        noReports: '该语言暂无报告。',
+        loadError: '报告加载失败，请稍后重试。',
+        requestSuccess: '谢谢！您的申请已提交。',
+        requestError: '提交申请时出错，请重试。',
+        requestRateLimited: '请求过于频繁，请稍后重试。',
+        searchPlaceholder: '搜索报告…',
+        share: '分享', shareLinkedIn: 'LinkedIn', shareX: 'X',
+        shareEmail: '电子邮件', shareCopy: '复制链接',
+        copied: '链接已复制到剪贴板',
+    },
 };
 
 export function getCurrentLanguage() {
-    return document.documentElement.lang || 'en';
+    // <html lang> holds a BCP 47 tag ("zh-Hans"); the app uses the base code.
+    return (document.documentElement.lang || 'en').split('-')[0].toLowerCase();
 }
 
 export function t(key) {
@@ -42,11 +55,8 @@ export function t(key) {
 export function initLanguageSwitcher() {
     const select = document.querySelector('[data-language-switcher]');
     if (!select) return;
-    select.addEventListener('change', (event) => {
-        const target = event.target.value;
-        const url = target === 'en'
-            ? select.dataset.enUrl
-            : select.dataset.frUrl;
+    select.addEventListener('change', () => {
+        const url = select.selectedOptions[0]?.dataset.url;
         if (url) window.location.href = url;
     });
 }

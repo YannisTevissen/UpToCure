@@ -4,6 +4,7 @@ achondroplasia:
   name_en: Achondroplasia
   wikidata: Q340594
   name_fr: Achondroplasie
+  name_zh: 软骨发育不全
   orphanet:
   - '15'
   omim:
@@ -16,6 +17,7 @@ acromegaly:
   name_en: Acromegaly
   wikidata: Q189580
   name_fr: Acromégalie
+  name_zh: 肢端肥大症
   orphanet:
   - '963'
   omim:
@@ -30,6 +32,7 @@ acute-intermittent-porphyria:
   name_en: Acute Intermittent Porphyria
   wikidata: Q424247
   name_fr: Porphyrie aiguë intermittente
+  name_zh: 急性间歇性卟啉病
   orphanet:
   - '79276'
   omim:
@@ -44,6 +47,7 @@ adrenoleukodystrophy:
   name_en: Adrenoleukodystrophy
   wikidata: Q366964
   name_fr: Adrénoleucodystrophie liée à l'X
+  name_zh: 肾上腺脑白质营养不良
   orphanet:
   - '43'
   omim:
@@ -58,6 +62,7 @@ alagille-syndrome:
   name_en: Alagille Syndrome
   wikidata: Q1544408
   name_fr: Syndrome d'Alagille
+  name_zh: Alagille综合征
   orphanet:
   - '52'
   omim:
@@ -71,6 +76,7 @@ alkaptonuria:
   name_en: Alkaptonuria
   wikidata: Q651680
   name_fr: Alcaptonurie
+  name_zh: 尿黑酸尿症
   orphanet:
   - '56'
   omim:
@@ -83,6 +89,7 @@ alpha-1-antitrypsin-deficiency:
   name_en: Alpha-1 Antitrypsin Deficiency
   wikidata: Q622437
   name_fr: Déficit en alpha-1-antitrypsine
+  name_zh: α1-抗胰蛋白酶缺乏症
   orphanet:
   - '60'
   omim:
@@ -95,6 +102,7 @@ alstrom-syndrome:
   name_en: Alström Syndrome
   wikidata: Q432814
   name_fr: Syndrome d'Alström
+  name_zh: Alström综合征
   orphanet:
   - '64'
   omim:
@@ -109,6 +117,7 @@ amyloidosis:
   name_en: Amyloidosis
   wikidata: Q816798
   name_fr: Amylose
+  name_zh: 淀粉样变性
   orphanet:
   - '69'
   omim:
@@ -121,6 +130,7 @@ amyotrophic-lateral-sclerosis:
   name_en: Amyotrophic Lateral Sclerosis
   wikidata: Q206901
   name_fr: Sclérose latérale amyotrophique
+  name_zh: 肌萎缩侧索硬化
   orphanet:
   - '803'
   omim:
@@ -133,6 +143,7 @@ angelman-syndrome:
   name_en: Angelman Syndrome
   wikidata: Q535364
   name_fr: Syndrome d'Angelman
+  name_zh: 天使综合征
   orphanet:
   - '72'
   omim:
@@ -145,6 +156,7 @@ ataxia-telangiectasia:
   name_en: Ataxia-Telangiectasia
   wikidata: Q387082
   name_fr: Ataxie télangiectasie
+  name_zh: 共济失调-毛细血管扩张症
   orphanet:
   - '100'
   omim:
@@ -159,6 +171,7 @@ bardet-biedl-syndrome:
   name_en: Bardet-Biedl Syndrome
   wikidata: Q1678281
   name_fr: Syndrome de Bardet-Biedl
+  name_zh: Bardet-Biedl综合征
   orphanet:
   - '110'
   omim:
@@ -171,6 +184,7 @@ batten-disease:
   name_en: Batten Disease
   wikidata: Q4358039
   name_fr: Maladie de Batten
+  name_zh: 巴滕病
   orphanet:
   - '216'
   - '79262'
@@ -182,6 +196,7 @@ behcet-s-disease:
   name_en: Behçet's Disease
   wikidata: Q911427
   name_fr: Maladie de Behçet
+  name_zh: 白塞病
   orphanet:
   - '117'
   omim:
@@ -202,10 +217,12 @@ cadasil:
   - D046589
   wikipedia_en: https://en.wikipedia.org/wiki/CADASIL
   wikipedia_fr: https://fr.wikipedia.org/wiki/CADASIL
+  name_zh: CADASIL
 canavan-disease:
   name_en: Canavan Disease
   wikidata: Q2349546
   name_fr: Maladie de Canavan
+  name_zh: Canavan病
   orphanet:
   - '141'
   omim:
@@ -220,6 +237,7 @@ castleman-disease:
   name_en: Castleman Disease
   wikidata: Q1947302
   name_fr: Maladie de Castleman
+  name_zh: Castleman病
   orphanet:
   - '160'
   mesh:
@@ -230,6 +248,7 @@ charcot-marie-tooth-disease:
   name_en: Charcot-Marie-Tooth Disease
   wikidata: Q1052687
   name_fr: Maladie de Charcot-Marie-Tooth
+  name_zh: 腓骨肌萎缩症
   orphanet:
   - '166'
   omim:
@@ -242,6 +261,7 @@ charge-syndrome:
   name_en: CHARGE Syndrome
   wikidata: Q1023604
   name_fr: Syndrome CHARGE
+  name_zh: CHARGE综合征
   orphanet:
   - '138'
   omim:
@@ -256,6 +276,7 @@ chronic-granulomatous-disease:
   name_en: Chronic Granulomatous Disease
   wikidata: Q2165663
   name_fr: Granulomatose septique chronique
+  name_zh: 慢性肉芽肿病
   orphanet:
   - '379'
   omim:
@@ -268,6 +289,7 @@ cockayne-syndrome:
   name_en: Cockayne Syndrome
   wikidata: Q914389
   name_fr: Syndrome de Cockayne
+  name_zh: Cockayne综合征
   orphanet:
   - '191'
   - '90321'
@@ -283,6 +305,7 @@ cornelia-de-lange-syndrome:
   name_en: Cornelia de Lange Syndrome
   wikidata: Q1133289
   name_fr: Syndrome de Cornelia de Lange
+  name_zh: Cornelia de Lange综合征
   orphanet:
   - '199'
   omim:
@@ -295,6 +318,7 @@ creutzfeldt-jakob-disease:
   name_en: Creutzfeldt-Jakob Disease
   wikidata: Q49989
   name_fr: Maladie de Creutzfeldt-Jakob
+  name_zh: 克雅病
   orphanet:
   - '282166'
   omim:
@@ -307,6 +331,7 @@ cystic-fibrosis:
   name_en: Cystic Fibrosis
   wikidata: Q178194
   name_fr: Mucoviscidose
+  name_zh: 囊性纤维化
   orphanet:
   - '586'
   omim:
@@ -321,6 +346,7 @@ digeorge-syndrome:
   name_en: DiGeorge Syndrome
   wikidata: Q525642
   name_fr: Syndrome de DiGeorge
+  name_zh: DiGeorge综合征
   orphanet:
   - '567'
   omim:
@@ -333,6 +359,7 @@ dravet-syndrome:
   name_en: Dravet Syndrome
   wikidata: Q1255956
   name_fr: Syndrome de Dravet
+  name_zh: Dravet综合征
   orphanet:
   - '33069'
   omim:
@@ -343,6 +370,7 @@ duchenne-muscular-dystrophy:
   name_en: Duchenne Muscular Dystrophy
   wikidata: Q1648484
   name_fr: Myopathie de Duchenne
+  name_zh: 杜氏肌营养不良
   orphanet:
   - '98896'
   omim:
@@ -355,6 +383,7 @@ ehlers-danlos-syndrome:
   name_en: Ehlers-Danlos Syndrome
   wikidata: Q1141499
   name_fr: Syndrome d'Ehlers-Danlos
+  name_zh: Ehlers-Danlos综合征
   orphanet:
   - '98249'
   mesh:
@@ -365,6 +394,7 @@ eosinophilic-granulomatosis-with-polyangiitis:
   name_en: Eosinophilic Granulomatosis with Polyangiitis
   wikidata: Q32811
   name_fr: Granulomatose éosinophilique avec polyangéite
+  name_zh: 嗜酸性肉芽肿性多血管炎
   orphanet:
   - '183'
   mesh:
@@ -375,6 +405,7 @@ epidermolysis-bullosa:
   name_en: Epidermolysis Bullosa
   wikidata: Q923020
   name_fr: Épidermolyse bulleuse
+  name_zh: 大疱性表皮松解症
   mesh:
   - D004820
   wikipedia_en: https://en.wikipedia.org/wiki/Epidermolysis_bullosa
@@ -383,6 +414,7 @@ fabry-disease:
   name_en: Fabry Disease
   wikidata: Q615645
   name_fr: Maladie de Fabry
+  name_zh: 法布雷病
   orphanet:
   - '324'
   omim:
@@ -395,6 +427,7 @@ familial-mediterranean-fever:
   name_en: Familial Mediterranean Fever
   wikidata: Q1144618
   name_fr: Fièvre méditerranéenne familiale
+  name_zh: 家族性地中海热
   orphanet:
   - '342'
   omim:
@@ -408,6 +441,7 @@ fanconi-anemia:
   name_en: Fanconi Anemia
   wikidata: Q845779
   name_fr: Anémie de Fanconi
+  name_zh: 范可尼贫血
   orphanet:
   - '84'
   omim:
@@ -420,6 +454,7 @@ fibrodysplasia-ossificans-progressiva:
   name_en: Fibrodysplasia Ossificans Progressiva
   wikidata: Q1410831
   name_fr: Fibrodysplasie ossifiante progressive
+  name_zh: 进行性骨化性纤维发育不良
   orphanet:
   - '337'
   omim:
@@ -430,6 +465,7 @@ fragile-x-syndrome:
   name_en: Fragile X Syndrome
   wikidata: Q221472
   name_fr: Syndrome de l'X fragile
+  name_zh: 脆性X综合征
   orphanet:
   - '908'
   omim:
@@ -444,6 +480,7 @@ friedreich-s-ataxia:
   name_en: Friedreich's Ataxia
   wikidata: Q913856
   name_fr: Ataxie de Friedreich
+  name_zh: 弗里德赖希共济失调
   orphanet:
   - '95'
   omim:
@@ -459,6 +496,7 @@ galactosemia:
   name_en: Galactosemia
   wikidata: Q774483
   name_fr: Galactosémie
+  name_zh: 半乳糖血症
   orphanet:
   - '352'
   omim:
@@ -472,6 +510,7 @@ gaucher-disease:
   name_en: Gaucher Disease
   wikidata: Q861645
   name_fr: Maladie de Gaucher
+  name_zh: 戈谢病
   orphanet:
   - '355'
   omim:
@@ -484,6 +523,7 @@ hemophilia:
   name_en: Hemophilia
   wikidata: Q134003
   name_fr: Hémophilie
+  name_zh: 血友病
   orphanet:
   - '448'
   omim:
@@ -499,6 +539,7 @@ hereditary-hemorrhagic-telangiectasia:
   name_en: Hereditary Hemorrhagic Telangiectasia
   wikidata: Q776881
   name_fr: Maladie de Rendu-Osler
+  name_zh: 遗传性出血性毛细血管扩张症
   orphanet:
   - '774'
   omim:
@@ -513,6 +554,7 @@ hereditary-spastic-paraplegia:
   name_en: Hereditary Spastic Paraplegia
   wikidata: Q657516
   name_fr: Paraplégie spastique familiale
+  name_zh: 遗传性痉挛性截瘫
   orphanet:
   - '685'
   omim:
@@ -525,6 +567,7 @@ huntington-s-disease:
   name_en: Huntington's Disease
   wikidata: Q190564
   name_fr: Maladie de Huntington
+  name_zh: 亨廷顿病
   orphanet:
   - '399'
   omim:
@@ -540,6 +583,7 @@ hutchinson-gilford-progeria-syndrome:
   name_en: Hutchinson-Gilford Progeria Syndrome
   wikidata: Q213098
   name_fr: Progéria de Hutchinson-Gilford
+  name_zh: 哈钦森-吉尔福德早衰综合征
   orphanet:
   - '740'
   omim:
@@ -552,6 +596,7 @@ hyper-igm-syndrome:
   name_en: Hyper IgM Syndrome
   wikidata: Q1617658
   name_fr: Syndrome d'hyper-IgM
+  name_zh: 高IgM综合征
   omim:
   - '308230'
   icd10:
@@ -563,6 +608,7 @@ hypophosphatasia:
   name_en: Hypophosphatasia
   wikidata: Q1313510
   name_fr: Hypophosphatasie
+  name_zh: 低磷酸酯酶症
   orphanet:
   - '436'
   omim:
@@ -577,6 +623,7 @@ joubert-syndrome:
   name_en: Joubert Syndrome
   wikidata: Q1101694
   name_fr: Syndrome de Joubert
+  name_zh: Joubert综合征
   orphanet:
   - '475'
   omim:
@@ -586,10 +633,12 @@ joubert-syndrome:
 kartagener-syndrome:
   name_en: Kartagener Syndrome
   name_fr: Syndrome de Kartagener
+  name_zh: Kartagener综合征
 kawasaki-disease:
   name_en: Kawasaki Disease
   wikidata: Q265936
   name_fr: Maladie de Kawasaki
+  name_zh: 川崎病
   orphanet:
   - '2331'
   omim:
@@ -602,6 +651,7 @@ kleine-levin-syndrome:
   name_en: Kleine-Levin Syndrome
   wikidata: Q613809
   name_fr: Syndrome de Kleine-Levin
+  name_zh: Kleine-Levin综合征
   orphanet:
   - '33543'
   omim:
@@ -616,6 +666,7 @@ krabbe-disease:
   name_en: Krabbe Disease
   wikidata: Q511372
   name_fr: Maladie de Krabbe
+  name_zh: Krabbe病
   orphanet:
   - '487'
   omim:
@@ -628,6 +679,7 @@ langerhans-cell-histiocytosis:
   name_en: Langerhans Cell Histiocytosis
   wikidata: Q374036
   name_fr: Histiocytose langerhansienne
+  name_zh: 朗格汉斯细胞组织细胞增生症
   orphanet:
   - '389'
   omim:
@@ -651,10 +703,12 @@ leber-congenital-amaurosis:
   - D057130
   wikipedia_en: https://en.wikipedia.org/wiki/Leber_congenital_amaurosis
   wikipedia_fr: https://fr.wikipedia.org/wiki/Amaurose_congénitale_de_Leber
+  name_zh: 莱伯先天性黑矇
 leigh-syndrome:
   name_en: Leigh Syndrome
   wikidata: Q1815019
   name_fr: Maladie de Leigh
+  name_zh: Leigh综合征
   orphanet:
   - '506'
   omim:
@@ -667,6 +721,7 @@ lesch-nyhan-syndrome:
   name_en: Lesch-Nyhan Syndrome
   wikidata: Q727436
   name_fr: Syndrome de Lesch-Nyhan
+  name_zh: Lesch-Nyhan综合征
   orphanet:
   - '510'
   omim:
@@ -679,6 +734,7 @@ leukodystrophies:
   name_en: Leukodystrophies
   wikidata: Q1821559
   name_fr: Leucodystrophies
+  name_zh: 脑白质营养不良
   orphanet:
   - '68356'
   icd10:
@@ -689,6 +745,7 @@ li-fraumeni-syndrome:
   name_en: Li-Fraumeni Syndrome
   wikidata: Q187542
   name_fr: Syndrome de Li-Fraumeni
+  name_zh: Li-Fraumeni综合征
   orphanet:
   - '524'
   omim:
@@ -710,10 +767,12 @@ loeys-dietz-syndrome:
   - D055947
   wikipedia_en: https://en.wikipedia.org/wiki/Loeys–Dietz_syndrome
   wikipedia_fr: https://fr.wikipedia.org/wiki/Syndrome_de_Loeys-Dietz
+  name_zh: Loeys-Dietz综合征
 lupus:
   name_en: Lupus
   wikidata: Q1485
   name_fr: Lupus
+  name_zh: 狼疮
   orphanet:
   - '536'
   omim:
@@ -728,6 +787,7 @@ lysosomal-storage-diseases:
   name_en: Lysosomal Storage Diseases
   wikidata: Q675010
   name_fr: Maladies lysosomales
+  name_zh: 溶酶体贮积症
   orphanet:
   - '68366'
   icd10:
@@ -741,6 +801,7 @@ macrophagic-myofasciitis:
   name_en: Macrophagic Myofasciitis
   wikidata: Q3331434
   name_fr: Myofasciite à macrophages
+  name_zh: 巨噬细胞性肌筋膜炎
   orphanet:
   - '592'
   mesh:
@@ -751,6 +812,7 @@ maple-syrup-urine-disease:
   name_en: Maple Syrup Urine Disease
   wikidata: Q402575
   name_fr: Maladie du sirop d'érable
+  name_zh: 枫糖尿症
   orphanet:
   - '511'
   omim:
@@ -765,6 +827,7 @@ marfan-syndrome:
   name_en: Marfan Syndrome
   wikidata: Q208562
   name_fr: Syndrome de Marfan
+  name_zh: 马方综合征
   orphanet:
   - '558'
   omim:
@@ -777,6 +840,7 @@ mccune-albright-syndrome:
   name_en: McCune-Albright Syndrome
   wikidata: Q727008
   name_fr: Syndrome de McCune-Albright
+  name_zh: McCune-Albright综合征
   orphanet:
   - '562'
   omim:
@@ -789,6 +853,7 @@ melas-syndrome:
   name_en: MELAS Syndrome
   wikidata: Q2666433
   name_fr: Syndrome MELAS
+  name_zh: MELAS综合征
   orphanet:
   - '550'
   omim:
@@ -801,6 +866,7 @@ menkes-disease:
   name_en: Menkes Disease
   wikidata: Q639203
   name_fr: Maladie de Menkès
+  name_zh: Menkes病
   orphanet:
   - '565'
   omim:
@@ -815,6 +881,7 @@ metachromatic-leukodystrophy:
   name_en: Metachromatic Leukodystrophy
   wikidata: Q1120682
   name_fr: Leucodystrophie métachromatique
+  name_zh: 异染性脑白质营养不良
   orphanet:
   - '512'
   omim:
@@ -828,6 +895,7 @@ moyamoya-disease:
   name_en: Moyamoya Disease
   wikidata: Q1951267
   name_fr: Maladie de moyamoya
+  name_zh: 烟雾病
   orphanet:
   - '2573'
   - '280679'
@@ -852,10 +920,12 @@ mucopolysaccharidosis-type-i-hurler-syndrome:
   mesh:
   - D008059
   wikipedia_en: https://en.wikipedia.org/wiki/Mucopolysaccharidosis_type_I
+  name_zh: 黏多糖贮积症I型（Hurler综合征）
 mucopolysaccharidosis-type-ii-hunter-syndrome:
   name_en: Mucopolysaccharidosis Type II (Hunter Syndrome)
   wikidata: Q1529983
   name_fr: Mucopolysaccharidose de type II (syndrome de Hunter)
+  name_zh: 黏多糖贮积症II型（Hunter综合征）
   orphanet:
   - '580'
   omim:
@@ -868,6 +938,7 @@ multiple-sclerosis:
   name_en: Multiple Sclerosis
   wikidata: Q8277
   name_fr: Sclérose en plaques
+  name_zh: 多发性硬化
   omim:
   - '612594'
   - '612595'
@@ -880,6 +951,7 @@ multiple-system-atrophy:
   name_en: Multiple System Atrophy
   wikidata: Q1541975
   name_fr: Atrophie multisystématisée
+  name_zh: 多系统萎缩
   orphanet:
   - '102'
   omim:
@@ -892,6 +964,7 @@ myasthenia-gravis:
   name_en: Myasthenia Gravis
   wikidata: Q8285
   name_fr: Myasthénie
+  name_zh: 重症肌无力
   orphanet:
   - '589'
   omim:
@@ -904,6 +977,7 @@ narcolepsy:
   name_en: Narcolepsy
   wikidata: Q189561
   name_fr: Narcolepsie
+  name_zh: 发作性睡病
   omim:
   - '161400'
   - '605841'
@@ -918,6 +992,7 @@ neurofibromatosis-type-1:
   name_en: Neurofibromatosis Type 1
   wikidata: Q7616509
   name_fr: Neurofibromatose de type I
+  name_zh: 1型神经纤维瘤病
   orphanet:
   - '636'
   omim:
@@ -933,6 +1008,7 @@ neuromyelitis-optica:
   name_en: Neuromyelitis Optica
   wikidata: Q611458
   name_fr: Neuromyélite optique
+  name_zh: 视神经脊髓炎
   orphanet:
   - '71211'
   mesh:
@@ -943,6 +1019,7 @@ niemann-pick-disease:
   name_en: Niemann-Pick Disease
   wikidata: Q1419931
   name_fr: Maladie de Niemann-Pick
+  name_zh: 尼曼-匹克病
   omim:
   - '257200'
   mesh:
@@ -952,6 +1029,7 @@ noonan-syndrome:
   name_en: Noonan Syndrome
   wikidata: Q1543446
   name_fr: Syndrome de Noonan
+  name_zh: 努南综合征
   orphanet:
   - '648'
   omim:
@@ -964,6 +1042,7 @@ osteogenesis-imperfecta:
   name_en: Osteogenesis Imperfecta
   wikidata: Q749409
   name_fr: Ostéogenèse imparfaite
+  name_zh: 成骨不全
   orphanet:
   - '666'
   omim:
@@ -976,6 +1055,7 @@ pantothenate-kinase-associated-neurodegeneration-pkan:
   name_en: Pantothenate Kinase-Associated Neurodegeneration (PKAN)
   wikidata: Q1436162
   name_fr: Neurodégénérescence associée à la pantothénate kinase (PKAN)
+  name_zh: 泛酸激酶相关神经变性（PKAN）
   orphanet:
   - '157850'
   omim:
@@ -988,6 +1068,7 @@ paroxysmal-nocturnal-hemoglobinuria:
   name_en: Paroxysmal Nocturnal Hemoglobinuria
   wikidata: Q1479494
   name_fr: Hémoglobinurie paroxystique nocturne
+  name_zh: 阵发性睡眠性血红蛋白尿症
   orphanet:
   - '447'
   omim:
@@ -1002,6 +1083,7 @@ phenylketonuria:
   name_en: Phenylketonuria
   wikidata: Q194041
   name_fr: Phénylcétonurie
+  name_zh: 苯丙酮尿症
   orphanet:
   - '716'
   omim:
@@ -1016,6 +1098,7 @@ pompe-disease:
   name_en: Pompe Disease
   wikidata: Q1365789
   name_fr: Maladie de Pompe
+  name_zh: 庞贝病
   orphanet:
   - '365'
   omim:
@@ -1028,6 +1111,7 @@ prader-willi-syndrome:
   name_en: Prader-Willi Syndrome
   wikidata: Q594013
   name_fr: Syndrome de Prader-Willi
+  name_zh: 普拉德-威利综合征
   orphanet:
   - '739'
   omim:
@@ -1040,6 +1124,7 @@ primary-ciliary-dyskinesia:
   name_en: Primary Ciliary Dyskinesia
   wikidata: Q1690779
   name_fr: Dyskinésie ciliaire primitive
+  name_zh: 原发性纤毛运动障碍
   orphanet:
   - '244'
   icd10:
@@ -1051,6 +1136,7 @@ progeria:
   name_en: Progeria
   wikidata: Q213098
   name_fr: Progéria
+  name_zh: 早衰症
   orphanet:
   - '740'
   omim:
@@ -1063,6 +1149,7 @@ progressive-supranuclear-palsy:
   name_en: Progressive Supranuclear Palsy
   wikidata: Q945930
   name_fr: Paralysie supranucléaire progressive
+  name_zh: 进行性核上性麻痹
   orphanet:
   - '683'
   omim:
@@ -1076,10 +1163,12 @@ progressive-supranuclear-palsy:
 pulmonary-arterial-hypertension:
   name_en: Pulmonary Arterial Hypertension
   name_fr: Hypertension artérielle pulmonaire
+  name_zh: 肺动脉高压
 rett-syndrome:
   name_en: Rett Syndrome
   wikidata: Q917357
   name_fr: Syndrome de Rett
+  name_zh: Rett综合征
   orphanet:
   - '778'
   omim:
@@ -1102,10 +1191,12 @@ sandhoff-disease:
   mesh:
   - D012497
   wikipedia_en: https://en.wikipedia.org/wiki/Sandhoff_disease
+  name_zh: Sandhoff病
 sarcoidosis:
   name_en: Sarcoidosis
   wikidata: Q193894
   name_fr: Sarcoïdose
+  name_zh: 结节病
   orphanet:
   - '797'
   omim:
@@ -1118,6 +1209,7 @@ sickle-cell-disease:
   name_en: Sickle Cell Disease
   wikidata: Q185034
   name_fr: Drépanocytose
+  name_zh: 镰状细胞病
   orphanet:
   - '275752'
   omim:
@@ -1130,6 +1222,7 @@ sjogren-s-syndrome:
   name_en: Sjögren's Syndrome
   wikidata: Q335555
   name_fr: Syndrome de Gougerot-Sjögren
+  name_zh: 干燥综合征
   orphanet:
   - '378'
   omim:
@@ -1142,6 +1235,7 @@ small-intestinal-bacterial-overgrowth:
   name_en: Small Intestinal Bacterial Overgrowth
   wikidata: Q1271831
   name_fr: Colonisation bactérienne chronique de l'intestin grêle
+  name_zh: 小肠细菌过度生长
   icd10:
   - K63.8
   wikipedia_en: https://en.wikipedia.org/wiki/Small_intestinal_bacterial_overgrowth
@@ -1150,6 +1244,7 @@ spinal-muscular-atrophy:
   name_en: Spinal Muscular Atrophy
   wikidata: Q580290
   name_fr: Amyotrophie spinale
+  name_zh: 脊髓性肌萎缩症
   omim:
   - '253300'
   wikipedia_en: https://en.wikipedia.org/wiki/Spinal_muscular_atrophy
@@ -1158,6 +1253,7 @@ systemic-sclerosis:
   name_en: Systemic Sclerosis
   wikidata: Q5340515
   name_fr: Sclérodermie systémique
+  name_zh: 系统性硬化症
   orphanet:
   - '90291'
   omim:
@@ -1170,6 +1266,7 @@ tay-sachs-disease:
   name_en: Tay-Sachs Disease
   wikidata: Q560337
   name_fr: Maladie de Tay-Sachs
+  name_zh: Tay-Sachs病
   orphanet:
   - '845'
   omim:
@@ -1182,6 +1279,7 @@ thrombotic-thrombocytopenic-purpura:
   name_en: Thrombotic Thrombocytopenic Purpura
   wikidata: Q1426491
   name_fr: Purpura thrombotique thrombocytopénique
+  name_zh: 血栓性血小板减少性紫癜
   orphanet:
   - '54057'
   omim:
@@ -1194,6 +1292,7 @@ tourette-syndrome:
   name_en: Tourette Syndrome
   wikidata: Q191779
   name_fr: Syndrome de Gilles de La Tourette
+  name_zh: 抽动秽语综合征
   orphanet:
   - '856'
   omim:
@@ -1206,6 +1305,7 @@ treacher-collins-syndrome:
   name_en: Treacher Collins Syndrome
   wikidata: Q744790
   name_fr: Syndrome de Treacher Collins
+  name_zh: Treacher Collins综合征
   orphanet:
   - '861'
   omim:
@@ -1220,6 +1320,7 @@ tuberous-sclerosis-complex:
   name_en: Tuberous Sclerosis Complex
   wikidata: Q1362721
   name_fr: Sclérose tubéreuse de Bourneville
+  name_zh: 结节性硬化症
   orphanet:
   - '805'
   omim:
@@ -1232,6 +1333,7 @@ turner-syndrome:
   name_en: Turner Syndrome
   wikidata: Q202849
   name_fr: Syndrome de Turner
+  name_zh: 特纳综合征
   orphanet:
   - '881'
   icd10:
@@ -1244,6 +1346,7 @@ usher-syndrome:
   name_en: Usher Syndrome
   wikidata: Q917399
   name_fr: Syndrome d'Usher
+  name_zh: Usher综合征
   orphanet:
   - '886'
   omim:
@@ -1256,6 +1359,7 @@ von-hippel-lindau-disease:
   name_en: Von Hippel-Lindau Disease
   wikidata: Q741315
   name_fr: Maladie de von Hippel-Lindau
+  name_zh: 希佩尔-林道病
   orphanet:
   - '892'
   omim:
@@ -1268,6 +1372,7 @@ von-willebrand-disease:
   name_en: Von Willebrand Disease
   wikidata: Q709360
   name_fr: Maladie de Willebrand
+  name_zh: 血管性血友病
   omim:
   - '193400'
   mesh:
@@ -1278,6 +1383,7 @@ williams-syndrome:
   name_en: Williams Syndrome
   wikidata: Q558077
   name_fr: Syndrome de Williams
+  name_zh: 威廉斯综合征
   orphanet:
   - '904'
   omim:
@@ -1292,6 +1398,7 @@ wilson-disease:
   name_en: Wilson Disease
   wikidata: Q117121
   name_fr: Maladie de Wilson
+  name_zh: 肝豆状核变性（威尔逊病）
   orphanet:
   - '905'
   omim:
@@ -1304,6 +1411,7 @@ wiskott-aldrich-syndrome:
   name_en: Wiskott-Aldrich Syndrome
   wikidata: Q953638
   name_fr: Syndrome de Wiskott-Aldrich
+  name_zh: Wiskott-Aldrich综合征
   orphanet:
   - '906'
   omim:
@@ -1330,10 +1438,12 @@ wolfram-syndrome:
   - D014929
   wikipedia_en: https://en.wikipedia.org/wiki/Wolfram_syndrome
   wikipedia_fr: https://fr.wikipedia.org/wiki/Syndrome_de_Wolfram
+  name_zh: Wolfram综合征
 x-linked-agammaglobulinemia:
   name_en: X-Linked Agammaglobulinemia
   wikidata: Q283108
   name_fr: Agammaglobulinémie liée au sexe
+  name_zh: X连锁无丙种球蛋白血症
   orphanet:
   - '47'
   omim:
@@ -1355,3 +1465,4 @@ zellweger-syndrome:
   - D015211
   wikipedia_en: https://en.wikipedia.org/wiki/Zellweger_syndrome
   wikipedia_fr: https://fr.wikipedia.org/wiki/Syndrome_de_Zellweger
+  name_zh: Zellweger综合征

@@ -34,7 +34,7 @@
 
 <p class="trust-banner" role="note">
     {{ t('trust_banner') }}
-    <a href="{{ '/methodology' if lang == 'en' else '/fr/methodology' }}">{{ t('methodology_link') }}</a>
+    <a href="{{ methodology_url }}">{{ t('methodology_link') }}</a>
 </p>
 
 <a class="back-button" href="{{ home_url }}">{{ t('report_back') }}</a>
@@ -53,10 +53,14 @@
         {% if report.summary_html %}<p class="report-summary">{{ report.summary_html|safe }}</p>{% endif %}
         <dl class="report-meta">
             <div><dt>{{ t('report_meta_published') }}</dt><dd><time datetime="{{ modified_iso }}">{{ updated_display }}</time></dd></div>
-            {% if other_language_url %}
+            {% if other_languages %}
             <div>
               <dt>{{ t('report_language_alt') }}</dt>
-              <dd><a href="{{ other_language_url }}" hreflang="{{ other_language_code }}" rel="alternate">{{ other_language_name }}</a></dd>
+              <dd>
+                {%- for other in other_languages %}
+                <a href="{{ other.url }}" hreflang="{{ other.tag }}" lang="{{ other.tag }}" rel="alternate">{{ other.label }}</a>{% if not loop.last %} · {% endif %}
+                {%- endfor %}
+              </dd>
             </div>
             {% endif %}
         </dl>

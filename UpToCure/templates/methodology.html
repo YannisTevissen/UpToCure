@@ -49,6 +49,38 @@
             <li>Précision de la traduction : les rapports sont initialement générés en anglais puis traduits.</li>
         </ul>
     </section>
+    {% elif lang == 'zh' %}
+    <h1>我们的方法</h1>
+
+    <section class="methodology-section">
+        <h2>我们的目标</h2>
+        <p>我们的使命是简化获取科学信息的途径，让研究更易于理解，并证明 AI 能够在复杂主题与更广泛的读者之间架起桥梁。</p>
+    </section>
+
+    <section class="methodology-section">
+        <h2>用 AI 智能体生成报告</h2>
+        <p>为了简化研究资料的收集与综合，我们使用由智能体驱动的流程：</p>
+        <ul class="feature-list">
+            <li>由大型语言模型检索有关罕见病治愈研究的全面信息。</li>
+            <li>智能体可以使用网络搜索工具，并解析搜索结果以提炼相关内容。</li>
+            <li>本网站完全开源；生成流程可以使用任何兼容 OpenAI API 的模型，包括本地模型。</li>
+        </ul>
+    </section>
+
+    <section class="methodology-section">
+        <h2>开源</h2>
+        <p>本项目完全开源。<a class="external-link" href="https://github.com/yannistevissen/UpToCure" rel="noopener noreferrer" target="_blank">UpToCure GitHub 仓库</a>。</p>
+        <p>本项目的构建得益于众多开源项目，尤其是 <a class="external-link" href="https://huggingface.co/blog/open-deep-research" rel="noopener noreferrer" target="_blank">Open Deep Research</a> 框架。</p>
+    </section>
+
+    <section class="methodology-section">
+        <h2>局限性</h2>
+        <ul class="feature-list">
+            <li>幻觉风险：大型语言模型偶尔会生成不准确或虚构的信息。请务必通过所引用的来源进行核实。</li>
+            <li>最新研究可能缺失：非常新的科学进展可能尚未在网上被引用。</li>
+            <li>翻译准确性：报告先以英文生成，再由 AI 翻译成其他语言。</li>
+        </ul>
+    </section>
     {% else %}
     <h1>Our Methodology</h1>
 

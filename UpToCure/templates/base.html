@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ lang }}">
+<html lang="{{ html_lang }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -14,10 +14,9 @@
 
     <link rel="canonical" href="{% block canonical %}{{ page_url }}{% endblock %}">
     {% for alt in alternates %}
-    <link rel="alternate" hreflang="{{ alt.lang }}" href="{{ alt.url }}">
+    <link rel="alternate" hreflang="{{ alt.hreflang }}" href="{{ alt.url }}">
     {% endfor %}
-    <link rel="alternate" type="application/rss+xml" title="UpToCure"
-          href="{{ site_url }}{{ '/feed.xml' if lang == 'en' else '/' + lang + '/feed.xml' }}">
+    <link rel="alternate" type="application/rss+xml" title="UpToCure" href="{{ feed_url }}">
 
     <meta property="og:type" content="{% block og_type %}website{% endblock %}">
     <meta property="og:site_name" content="{{ site_name }}">

@@ -1,6 +1,6 @@
 # UpToCure
 
-UpToCure is a platform that presents up-to-date, AI-generated research summaries on rare diseases. Reports are written by an LLM-powered agent, translated automatically, and served as a static-feeling website that is friendly to read and easy to share.
+UpToCure is a platform that presents up-to-date, AI-generated research summaries on rare diseases. Reports are written by an LLM-powered agent, translated automatically into French and Simplified Chinese, and served as a static-feeling website that is friendly to read and easy to share.
 
 <div align="center">
 
@@ -23,7 +23,7 @@ UpToCure/
 │   │   ├── styles.css
 │   │   ├── images/
 │   │   └── js/                ← ES modules (config, i18n, api, carousel, share, request, main)
-│   ├── reports/{en,fr}/       ← Markdown reports (dev seed; production content lives outside git)
+│   ├── reports/{en,fr,zh}/    ← Markdown reports (dev seed; production content lives outside git)
 │   ├── disease_requests/      ← User-submitted requests (JSON files)
 │   ├── tests/                 ← pytest suite
 │   ├── scripts/smoke_test.sh  ← Local end-to-end smoke test
@@ -62,12 +62,12 @@ The site is structured to be discoverable: every report has its own server-rende
 | Method | Path | Notes |
 |--------|------|-------|
 | `GET`  | `/` | English homepage (server-rendered list of every report) |
-| `GET`  | `/fr/` | French homepage |
+| `GET`  | `/fr/`, `/zh/` | French and Simplified Chinese homepages (a language appears only once it has reports) |
 | `GET`  | `/reports/<lang>/<slug>` | Canonical per-disease page with structured data |
-| `GET`  | `/methodology` and `/fr/methodology` | Methodology page |
+| `GET`  | `/methodology`, `/fr/methodology`, `/zh/methodology` | Methodology page |
 | `GET`  | `/search?q=…&lang=…` | Server-rendered search results |
 | `GET`  | `/sitemap.xml` | Generated dynamically from the published reports |
-| `GET`  | `/feed.xml` and `/fr/feed.xml` | RSS feed of the 20 most recently updated reports |
+| `GET`  | `/feed.xml`, `/fr/feed.xml`, `/zh/feed.xml` | RSS feed of the 20 most recently updated reports |
 | `GET`  | `/robots.txt` | Allows everything except the JSON API and query-string search |
 | `GET`  | `/healthz` | Liveness probe |
 | `GET`  | `/api/status` | Pipeline status: last refresh run, report counts, month-to-date spend |
@@ -84,10 +84,10 @@ Each disease has a real, indexable URL like `https://uptocure.com/reports/en/cys
 
 - A descriptive `<title>` ("Cystic Fibrosis: Latest Research & Clinical Trials (2026)") and a meta description taken from the report's first paragraph, cut to ~158 characters. Template summaries such as "Recent research efforts aimed at curing X" are ignored.
 - One `<h1>` per page (the template's), a table of contents with anchors for every section, and a de-duplicated reference list.
-- French pages use the common French disease name ("Mucoviscidose", not "Fibrose kystique") from `UpToCure/src/data/conditions.yaml`, built from Wikipedia + Wikidata by `UpToCure/scripts/build_conditions.py` and reviewed by hand. The translator uses the same names for new reports.
+- French and Chinese pages use the common disease name ("Mucoviscidose" / "囊性纤维化", not "Fibrose kystique") from `UpToCure/src/data/conditions.yaml`, built from Wikipedia + Wikidata by `UpToCure/scripts/build_conditions.py` with hand-written overrides. The Simplified Chinese names follow mainland usage (综合征, not 症候群) and should be reviewed by a native speaker. The translator uses the same names for new reports.
 - A per-report 1200×630 Open Graph card rendered with Pillow at `/og/<lang>/<slug>.png` and cached on disk.
 - A `<link rel="canonical">` pointing to itself.
-- `<link rel="alternate" hreflang>` for every supported language (and the same-slug French translation), plus `x-default`.
+- `<link rel="alternate" hreflang>` for every language the page exists in (`en`, `fr`, `zh-Hans`), plus `x-default`. A language with no reports yet is left out of hreflang, the sitemap and the language switcher.
 - Open Graph and Twitter card meta with the title, description, and the site image.
 - A `<meta property="article:published_time">` derived from the report's front-matter date.
 - Four JSON-LD blocks:
@@ -178,7 +178,8 @@ All LLM calls go through `reports_generator/llm.py`, which speaks the OpenAI Cha
 | `LLM_BASE_URL` | Override the OpenAI-compatible base URL | provider default |
 | `LLM_API_KEY` | Cross-provider API key | provider env var |
 | `LLM_MODEL` | Model used for report generation | `gpt-5` |
-| `LLM_TRANSLATION_MODEL` | Model used for translation | `gpt-5-nano` |
+| `LLM_TRANSLATION_MODEL` | Model used for translation | `gpt-6-luna` |
+| `LLM_TRANSLATION_REASONING_EFFORT` | Reasoning effort for translation calls (empty = model default) | `low` |
 | `RESEARCH_BACKEND` | `smolagents`, `openai-responses`, `deep-research` | `smolagents` |
 | `UPTOCURE_REPORTS_DIR` | Content root read by the app and written by the pipeline | `UpToCure/reports` |
 | `MONTHLY_BUDGET_USD` | Hard monthly spend cap for the refresh job | `30` |
@@ -200,7 +201,7 @@ A finished report is ~6 000 markdown tokens. The research phase typically consum
 | Pipeline component | Model | Tokens (typical) | Cost per report |
 |--------------------|-------|------------------|-----------------|
 | Research + generation (recommended) | `gpt-5.6-terra` ($2 in / $12 out per 1M) | 60k in / 7k out | **≈ $0.21** |
-| Translation EN → FR (per language) | `gpt-5-nano` ($0.05 in / $0.40 out per 1M) | 7k in / 8k out | **≈ $0.004** |
+| Translation EN → FR or ZH (per language) | `gpt-6-luna`, low reasoning ($0.10 in / $0.50 out per 1M) | 5k in / 6k out | **≈ $0.0035** (measured Nov 2026) |
 | Alternative — frontier quality | `gpt-5.5` ($5 in / $30 out) | 60k in / 7k out | ≈ $0.51 |
 | Alternative — ultra cheap (lower quality) | `gpt-5.6-luna` ($0.20 in / $1.20 out) | 60k in / 7k out | ≈ $0.02 |
 

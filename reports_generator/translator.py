@@ -12,6 +12,7 @@ import argparse
 import logging
 import os
 import sys
+import unicodedata
 from pathlib import Path
 from typing import Iterable
 
@@ -48,7 +49,7 @@ def lang_name(code: str) -> str:
 CONDITIONS_PATH = Path(__file__).resolve().parent.parent / "UpToCure" / "src" / "data" / "conditions.yaml"
 
 # Section headings the line translator tends to leave in English.
-HEADING_TRANSLATIONS = {"fr": {"References": "Références"}}
+HEADING_TRANSLATIONS = {"fr": {"References": "Références"}, "zh": {"References": "参考文献"}}
 
 
 def known_name(english_title: str, target_lang: str) -> str | None:
@@ -62,6 +63,14 @@ def known_name(english_title: str, target_lang: str) -> str | None:
         if isinstance(entry, dict) and str(entry.get("name_en", "")).strip().lower() == wanted:
             return entry.get(f"name_{target_lang}")
     return None
+
+
+def _capitalize(text: str) -> str:
+    """Uppercase a leading Latin letter only: 'α1-…' must not become 'Α1-…'."""
+    first = text[:1]
+    if first.isascii() or "LATIN" in unicodedata.name(first, ""):
+        return first.upper() + text[1:]
+    return text
 
 
 def _translate_headings(body: str, tgt: str) -> str:
@@ -100,11 +109,16 @@ def translate_markdown_llm(content: str, src: str, tgt: str, client: LLMClient) 
     if not isinstance(meta, dict):
         meta = {}
     source_title = meta.get("title") if isinstance(meta.get("title"), str) else None
+    # Old generator versions wrote a template summary ("Recent research efforts
+    # aimed at curing X."). Translating it only spreads it; the site falls back to
+    # the first paragraph when there is no summary.
+    if str(meta.get("summary", "")).lower().startswith("recent research efforts aimed at curing"):
+        meta.pop("summary")
     for key in ("title", "summary"):
         value = meta.get(key)
         if isinstance(value, str) and value.strip():
             translated = client.translate(value, lang_name(src), lang_name(tgt)).strip()
-            meta[key] = translated[:1].upper() + translated[1:]
+            meta[key] = _capitalize(translated)
     if source_title and (reviewed := known_name(source_title, tgt)):
         meta["title"] = reviewed
     # Keep the body H1 in sync with the translated title: the line translator

@@ -12,6 +12,8 @@ Environment variables consumed:
     LLM_API_KEY           override API key (Ollama accepts "ollama")
     LLM_MODEL             chat model id for generation/synthesis
     LLM_TRANSLATION_MODEL chat model id for translation (cheap & fast)
+    LLM_TRANSLATION_REASONING_EFFORT  reasoning effort for translation calls
+                          (default low; empty string = model default)
     LLM_TIMEOUT_SECONDS   per-request timeout (default 120)
 
 Default pricing-aware choices (May 2026):
@@ -53,6 +55,9 @@ class LLMConfig:
     generation_model: str
     translation_model: str
     timeout: float
+    # Translation needs no deliberation: the model's default reasoning
+    # tripled output tokens (and cost) in the 2026-08 ledger.
+    translation_reasoning_effort: str | None = "low"
 
     @classmethod
     def from_env(cls) -> "LLMConfig":
@@ -69,9 +74,10 @@ class LLMConfig:
         generation_model = os.environ.get("LLM_MODEL", "gpt-5")
         translation_model = os.environ.get(
             "LLM_TRANSLATION_MODEL",
-            "gpt-5-nano" if provider == "openai" else generation_model,
+            "gpt-6-luna" if provider == "openai" else generation_model,
         )
         timeout = float(os.environ.get("LLM_TIMEOUT_SECONDS", "120"))
+        effort = os.environ.get("LLM_TRANSLATION_REASONING_EFFORT", "low").strip() or None
 
         return cls(
             provider=provider,
@@ -80,6 +86,7 @@ class LLMConfig:
             generation_model=generation_model,
             translation_model=translation_model,
             timeout=timeout,
+            translation_reasoning_effort=effort,
         )
 
 
@@ -113,6 +120,7 @@ class LLMClient:
         model: str | None = None,
         temperature: float = 0.2,
         max_tokens: int | None = None,
+        reasoning_effort: str | None = None,
         retries: int = 3,
     ) -> str:
         """Send a chat completion and return the assistant text."""
@@ -126,6 +134,9 @@ class LLMClient:
         if max_tokens is not None:
             # Omitted entirely when unset: newer OpenAI models reject a null value.
             request_kwargs["max_tokens"] = max_tokens
+        if reasoning_effort:
+            # Non-reasoning models reject it; dropped below and remembered.
+            request_kwargs["reasoning_effort"] = reasoning_effort
         for param in self._unsupported_params:
             request_kwargs.pop(param, None)
         for attempt in range(retries):
@@ -142,7 +153,7 @@ class LLMClient:
                 # drop the offending parameter and retry immediately.
                 message = str(exc)
                 dropped = False
-                for param in ("temperature", "max_tokens"):
+                for param in ("temperature", "max_tokens", "reasoning_effort"):
                     if param in request_kwargs and f"'{param}'" in message:
                         request_kwargs.pop(param)
                         self._unsupported_params.add(param)
@@ -176,7 +187,12 @@ class LLMClient:
             {"role": "system", "content": system},
             {"role": "user", "content": text},
         ]
-        return self.chat(messages, model=self.config.translation_model, temperature=0.1)
+        return self.chat(
+            messages,
+            model=self.config.translation_model,
+            temperature=0.1,
+            reasoning_effort=self.config.translation_reasoning_effort,
+        )
 
     def translate_lines(
         self,

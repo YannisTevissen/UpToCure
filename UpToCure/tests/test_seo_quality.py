@@ -190,3 +190,90 @@ def test_versioned_assets_are_cached_for_a_year(cf_client):
 def test_sitemap_methodology_has_hreflang(cf_client):
     xml = cf_client.get("/sitemap.xml").get_data(as_text=True)
     assert 'hreflang="fr" href="https://uptocure.com/fr/methodology"' in xml
+
+
+# ---- Simplified Chinese -------------------------------------------------------
+
+ZH_CF = """---
+title: 囊肿性纤维化
+date: '2026-11-13'
+summary: 近期旨在治愈囊性纤维化的研究工作。
+---
+
+# 囊肿性纤维化
+
+## 概述
+
+囊性纤维化（CF）是一种遗传性、进行性疾病，由 CFTR 基因的有害变异引起。CFTR 通常帮助氯离子和水在细胞表面移动；当它不能正常工作时，黏液会变得异常黏稠，损害肺部、胰腺和消化系统。
+
+## 展望
+
+更多进展值得期待。
+
+## References
+
+- [Paper one](https://pubmed.ncbi.nlm.nih.gov/1/) — Smith, 2025.
+"""
+
+
+def test_chinese_is_hidden_until_reports_exist(cf_client):
+    home = cf_client.get("/").get_data(as_text=True)
+    assert 'hreflang="zh-Hans"' not in home
+    assert ">简体中文<" not in home
+    assert cf_client.get("/zh/").status_code == 404
+    assert cf_client.get("/zh/methodology").status_code == 404
+    assert "/zh/" not in cf_client.get("/sitemap.xml").get_data(as_text=True)
+
+
+@pytest.fixture()
+def zh_client(cf_client, tmp_reports_dir):
+    (tmp_reports_dir / "zh").mkdir()
+    (tmp_reports_dir / "zh" / "Cystic Fibrosis.md").write_text(ZH_CF, encoding="utf-8")
+    return cf_client
+
+
+def test_chinese_report_page(zh_client):
+    html = zh_client.get("/reports/zh/cystic-fibrosis").get_data(as_text=True)
+    assert '<html lang="zh-Hans">' in html
+    assert re.search(r"<h1>囊性纤维化</h1>", html)  # reviewed name, not the translator's
+    assert "<title>囊性纤维化：最新研究与临床试验（2026）| UpToCure</title>" in html
+    assert "2026年11月13日" in html
+    assert ">参考文献</h2>" in html
+    description = re.search(r'<meta name="description" content="([^"]*)"', html).group(1)
+    assert description.startswith("囊性纤维化（CF）")
+    assert len(description) <= 82
+    assert 'hreflang="zh-Hans" href="https://uptocure.com/reports/zh/cystic-fibrosis"' in html
+    condition = _jsonld(html, "MedicalScholarlyArticle")["about"]
+    assert condition["name"] == "囊性纤维化"
+    assert condition["alternateName"] == "Cystic Fibrosis"
+
+
+def test_reports_link_every_other_language(zh_client):
+    html = zh_client.get("/reports/en/cystic-fibrosis").get_data(as_text=True)
+    assert 'hreflang="fr" lang="fr" rel="alternate">Français — Mucoviscidose</a>' in html
+    assert 'hreflang="zh-Hans" lang="zh-Hans" rel="alternate">简体中文 — 囊性纤维化</a>' in html
+    assert '<option value="zh" data-url="https://uptocure.com/reports/zh/cystic-fibrosis"' in html
+
+
+def test_chinese_sections_and_sitemap(zh_client):
+    assert zh_client.get("/zh/").status_code == 200
+    assert zh_client.get("/zh/methodology").get_data(as_text=True).count("<h1>我们的方法</h1>") == 1
+    assert zh_client.get("/zh").headers["Location"] == "https://uptocure.com/zh/"
+    assert "<language>zh-hans</language>" in zh_client.get("/zh/feed.xml").get_data(as_text=True)
+    xml = zh_client.get("/sitemap.xml").get_data(as_text=True)
+    assert "<loc>https://uptocure.com/reports/zh/cystic-fibrosis</loc>" in xml
+    assert 'hreflang="zh-Hans" href="https://uptocure.com/zh/methodology"' in xml
+    # Reports without a Chinese version don't claim one.
+    sample = xml.split("<loc>https://uptocure.com/reports/en/sample-disease</loc>")[1].split("</url>")[0]
+    assert "zh-Hans" not in sample
+
+
+def test_chinese_og_card_renders(zh_client):
+    res = zh_client.get("/og/zh/cystic-fibrosis.png")
+    assert res.status_code == 200
+    assert res.data[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_top_level_static_files_not_taken_by_language_routes(zh_client):
+    assert zh_client.get("/styles.css").status_code == 200
+    assert zh_client.get("/xx/").status_code in (301, 404)

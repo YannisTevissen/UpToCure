@@ -8,7 +8,7 @@ from collections.abc import Iterable
 from urllib.parse import quote
 
 from src import conditions
-from src.i18n import DEFAULT_LANG, SUPPORTED_LANGS, t
+from src.i18n import DEFAULT_LANG, LANG_TAGS, SUPPORTED_LANGS, t
 
 SITE_URL = os.environ.get("SITE_URL", "https://uptocure.com").rstrip("/")
 SITE_ORG_NAME = "UpToCure"
@@ -41,17 +41,39 @@ def methodology_url(lang: str) -> str:
     return site_url("/methodology") if lang == DEFAULT_LANG else site_url(f"/{lang}/methodology")
 
 
+def feed_url(lang: str) -> str:
+    return site_url("/feed.xml") if lang == DEFAULT_LANG else site_url(f"/{lang}/feed.xml")
+
+
 def og_image_url(lang: str, slug: str) -> str:
     return site_url(f"/og/{lang}/{quote(slug)}.png")
 
 
-def language_alternates(slug: str | None = None) -> list[dict]:
-    """Build hreflang link descriptors for a given page."""
+def language_alternates(
+    slug: str | None = None,
+    langs: Iterable[str] | None = None,
+    *,
+    page: str = "home",
+) -> list[dict]:
+    """hreflang descriptors for a page, limited to the languages it exists in.
+
+    `lang` is the internal code (en/fr/zh), `hreflang` the BCP 47 tag (zh-Hans).
+    """
+    wanted = set(langs) if langs is not None else set(SUPPORTED_LANGS)
     items = []
     for lang in SUPPORTED_LANGS:
-        url = report_url(lang, slug) if slug else home_url(lang)
-        items.append({"lang": lang, "url": url})
-    items.append({"lang": "x-default", "url": items[0]["url"]})
+        if lang not in wanted:
+            continue
+        if slug:
+            url = report_url(lang, slug)
+        elif page == "methodology":
+            url = methodology_url(lang)
+        else:
+            url = home_url(lang)
+        items.append({"lang": lang, "hreflang": LANG_TAGS.get(lang, lang), "url": url})
+    if items:
+        default = next((i for i in items if i["lang"] == DEFAULT_LANG), items[0])
+        items.append({"lang": "x-default", "hreflang": "x-default", "url": default["url"]})
     return items
 
 
