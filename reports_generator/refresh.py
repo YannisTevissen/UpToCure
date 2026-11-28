@@ -56,6 +56,7 @@ REQUESTS_DIR = Path(
 )
 
 FRONT_MATTER_DATE_RE = re.compile(r"^date:\s*['\"]?(\d{4}-\d{2}-\d{2})", re.MULTILINE)
+FIRST_PUBLISHED_RE = re.compile(r"^first_published:\s*['\"]?(\d{4}-\d{2}-\d{2})", re.MULTILINE)
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
 
 
@@ -75,6 +76,35 @@ def _report_date(path: Path) -> dt.date:
     except (OSError, ValueError):
         pass
     return dt.date.fromtimestamp(path.stat().st_mtime)
+
+
+def first_published(path: Path) -> str | None:
+    """Original publication date of a report, before it is regenerated.
+
+    Uses `first_published` when an earlier refresh stamped it, else the
+    report's own `date` (the report predates first_published tracking).
+    """
+    if not path.exists():
+        return None
+    try:
+        head = path.read_text(encoding="utf-8")[:2000]
+    except OSError:
+        return None
+    match = FIRST_PUBLISHED_RE.search(head) or FRONT_MATTER_DATE_RE.search(head)
+    return match.group(1) if match else None
+
+
+def stamp_first_published(path: Path, iso_date: str | None) -> None:
+    """Write `first_published` into a regenerated report's front-matter."""
+    if not iso_date or not path.exists():
+        return
+    text = path.read_text(encoding="utf-8")
+    if not text.startswith("---\n") or FIRST_PUBLISHED_RE.search(text[:2000]):
+        return
+    end = text.find("\n---\n", 4)
+    if end == -1:
+        return
+    path.write_text(f"{text[:end]}\nfirst_published: '{iso_date}'{text[end:]}", encoding="utf-8")
 
 
 # ----- catalog -------------------------------------------------------------------
@@ -300,10 +330,12 @@ def run(argv=None) -> int:
             summary["stopped_by_budget"] = True
             break
         try:
+            original_date = first_published(en_dir / f"{disease}.md")
             generate_report(
                 disease, output_dir=en_dir, config=config,
                 overwrite=True, backend=args.backend, ledger=ledger,
             )
+            stamp_first_published(en_dir / f"{disease}.md", original_date)
             summary["generated"].append(disease)
         except Exception as exc:  # noqa: BLE001 - keep the run going
             logger.exception("Failed to generate %s", disease)

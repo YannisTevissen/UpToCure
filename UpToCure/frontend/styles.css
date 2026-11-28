@@ -969,6 +969,33 @@ a { color: var(--color-primary); }
 .report-meta dt { font-weight: 600; }
 .report-meta dd { margin: 0; color: var(--color-text); font-weight: 500; }
 .report-body h1 { display: none; }
+.report-body h2[id] { scroll-margin-top: calc(var(--nav-height) + 1rem); }
+
+.report-toc {
+    background: var(--surface-soft);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    padding: 1rem 1.25rem;
+    margin-bottom: 2rem;
+}
+.report-toc .report-toc-title {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    margin: 0 0 0.5rem;
+}
+.report-toc ol {
+    margin: 0;
+    padding-left: 1.25rem;
+    columns: 2 16rem;
+    column-gap: 2rem;
+}
+.report-toc li { break-inside: avoid; padding: 0.15rem 0; font-size: 0.95rem; }
+.report-toc a { color: var(--color-primary-strong); text-decoration: none; }
+.report-toc a:hover, .report-toc a:focus-visible { text-decoration: underline; }
 
 .related-reports {
     background: var(--surface);

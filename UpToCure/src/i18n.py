@@ -136,6 +136,26 @@ STRINGS: dict[str, dict[str, str]] = {
         "en": "© Yannis Tevissen — Open-source on GitHub",
         "fr": "© Yannis Tevissen — Open source sur GitHub",
     },
+    "report_title": {
+        "en": "{name}: Latest Research & Clinical Trials ({year}) | UpToCure",
+        "fr": "{name} : recherche et essais cliniques récents ({year}) | UpToCure",
+    },
+    "toc_heading": {
+        "en": "On this page",
+        "fr": "Sur cette page",
+    },
+    "og_subtitle": {
+        "en": "Latest research, treatments and clinical trials",
+        "fr": "Recherche, traitements et essais cliniques récents",
+    },
+    "methodology_title": {
+        "en": "Methodology",
+        "fr": "Méthodologie",
+    },
+    "methodology_description": {
+        "en": "How UpToCure generates, translates, and publishes its rare disease research reports.",
+        "fr": "Comment UpToCure génère, traduit et publie ses rapports de recherche sur les maladies rares.",
+    },
     "nav_language": {
         "en": "Language",
         "fr": "Langue",

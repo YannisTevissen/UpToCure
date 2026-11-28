@@ -61,3 +61,20 @@ Content is no longer in git, so add a nightly backup, e.g. in `crontab -e`:
 ```
 
 (rotates over 7 days) or `aws s3 sync /var/lib/uptocure/reports s3://<bucket>/reports`.
+
+## www redirect (one-time, on the EC2 host)
+
+`https://www.uptocure.com` currently serves the nginx default page. Install the
+redirect block, which sends every www request to `https://uptocure.com`:
+
+```bash
+sudo certbot certificates          # confirm the cert covers www.uptocure.com and note its path
+sudo cp /home/ubuntu/UpToCure/deploy/nginx-www-redirect.conf /etc/nginx/conf.d/uptocure-www.conf
+sudo nginx -t && sudo systemctl reload nginx
+curl -sI https://www.uptocure.com/ | grep -i location   # expect: https://uptocure.com/
+```
+
+If the certificate does not cover www, issue one first:
+`sudo certbot certonly --nginx -d uptocure.com -d www.uptocure.com`.
+Also check that the main server block sends `X-Forwarded-Proto $scheme` to
+gunicorn (see the comment at the end of the file).

@@ -12,7 +12,7 @@
     <meta name="theme-color" content="#f3f7f8">
     {% block extra_meta %}{% endblock %}
 
-    <link rel="canonical" href="{% block canonical %}{{ site_url }}{% endblock %}">
+    <link rel="canonical" href="{% block canonical %}{{ page_url }}{% endblock %}">
     {% for alt in alternates %}
     <link rel="alternate" hreflang="{{ alt.lang }}" href="{{ alt.url }}">
     {% endfor %}
@@ -26,6 +26,7 @@
     <meta property="og:title" content="{{ self.title() }}">
     <meta property="og:description" content="{{ self.description() }}">
     <meta property="og:image" content="{% block og_image %}{{ site_url }}/images/bg.jpg{% endblock %}">
+    {% block og_image_meta %}{% endblock %}
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ self.title() }}">
     <meta name="twitter:description" content="{{ self.description() }}">
@@ -35,18 +36,23 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://www.googletagmanager.com">
     <link rel="dns-prefetch" href="https://www.google-analytics.com">
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
+    {# Load fonts without blocking first paint; the CSS falls back to system fonts. #}
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet"></noscript>
 
-    <link rel="stylesheet" href="/styles.css">
-    <link rel="icon" href="/images/logo.ico" type="image/x-icon">
+    <link rel="stylesheet" href="{{ asset('styles.css') }}">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/images/logo.png" type="image/png">
     <link rel="apple-touch-icon" href="/images/logo.png">
+    <link rel="manifest" href="/manifest.webmanifest">
 
     <script type="application/ld+json">{{ jsonld_website|safe }}</script>
     <script type="application/ld+json">{{ jsonld_organization|safe }}</script>
     {% block extra_jsonld %}{% endblock %}
 
-    <script type="module" src="/js/analytics.js"></script>
-    <script type="module" src="/js/base.js"></script>
+    <script type="module" src="{{ asset('js/analytics.js') }}"></script>
+    <script type="module" src="{{ asset('js/base.js') }}"></script>
     {% block scripts %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">

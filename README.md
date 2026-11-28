@@ -82,7 +82,10 @@ Responses include `Cache-Control` headers and the usual security headers
 
 Each disease has a real, indexable URL like `https://uptocure.com/reports/en/cystic-fibrosis`. The HTML returned for that URL contains:
 
-- A descriptive `<title>` and per-page meta description (the report's summary).
+- A descriptive `<title>` ("Cystic Fibrosis: Latest Research & Clinical Trials (2026)") and a meta description taken from the report's first paragraph, cut to ~158 characters. Template summaries such as "Recent research efforts aimed at curing X" are ignored.
+- One `<h1>` per page (the template's), a table of contents with anchors for every section, and a de-duplicated reference list.
+- French pages use the common French disease name ("Mucoviscidose", not "Fibrose kystique") from `UpToCure/src/data/conditions.yaml`, built from Wikipedia + Wikidata by `UpToCure/scripts/build_conditions.py` and reviewed by hand. The translator uses the same names for new reports.
+- A per-report 1200×630 Open Graph card rendered with Pillow at `/og/<lang>/<slug>.png` and cached on disk.
 - A `<link rel="canonical">` pointing to itself.
 - `<link rel="alternate" hreflang>` for every supported language (and the same-slug French translation), plus `x-default`.
 - Open Graph and Twitter card meta with the title, description, and the site image.
@@ -93,6 +96,8 @@ Each disease has a real, indexable URL like `https://uptocure.com/reports/en/cys
   - `MedicalScholarlyArticle` + `MedicalWebPage` describing the report, with `about` → `MedicalCondition` and `creator` → the LLM that generated it
   - `BreadcrumbList` for the navigation trail
 - Breadcrumbs in the visible HTML.
+- The `MedicalCondition` in the article JSON-LD carries Orphanet / OMIM / ICD-10 / MeSH codes and `sameAs` links (Wikidata, Wikipedia, Orphanet) where reviewed data exists, plus `publishingPrinciples` (methodology) and a `maintainer`. `datePublished` comes from `first_published`, which the refresh job preserves across regenerations.
+- Duplicate URLs (trailing slash, uppercase slugs, `/index.html`, `/fr`) 301 to the canonical https URL; `/favicon.ico` and `/manifest.webmanifest` exist; CSS/JS are served with a content hash and cached for a year; HSTS is on. `deploy/nginx-www-redirect.conf` redirects `www.uptocure.com`.
 - A "More disease reports" section with internal links to related reports (deterministic per slug so it's stable for crawlers).
 
 The homepage server-renders the **full alphabetical list** of every report as plain `<a>` links so crawlers discover the catalog without executing JavaScript. The interactive carousel is added on top for human visitors and uses the same canonical URLs.

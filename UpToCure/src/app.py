@@ -7,6 +7,7 @@ exposes a small JSON API consumed by the interactive carousel.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import logging
 import os
@@ -26,11 +27,13 @@ from flask import (
     redirect,
     render_template,
     request,
+    send_file,
     send_from_directory,
 )
+from werkzeug.middleware.proxy_fix import ProxyFix
 
+from src import og, seo
 from src import parser as report_parser
-from src import seo
 from src.i18n import (
     LANG_LOCALES,
     LANG_NAMES,
@@ -51,6 +54,7 @@ REQUESTS_DIR = Path(os.environ.get("UPTOCURE_REQUESTS_DIR", str(BASE_DIR / "dise
 # Pipeline state (cost ledger, last-run info) written by reports_generator/refresh.py.
 STATE_DIR = Path(os.environ.get("UPTOCURE_STATE_DIR", str(REPORTS_DIR / ".state")))
 IMAGES_DIR = FRONTEND_DIR / "images"
+OG_CACHE_DIR = Path(os.environ.get("UPTOCURE_OG_CACHE_DIR", str(STATE_DIR / "og-cache")))
 TEMPLATES_DIR = BASE_DIR / "templates"
 
 REQUESTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -72,6 +76,9 @@ app = Flask(
     static_url_path="",
     template_folder=str(TEMPLATES_DIR),
 )
+# nginx terminates TLS: trust its X-Forwarded-* headers so request.scheme is
+# https and generated redirects never downgrade to http.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)  # type: ignore[method-assign]
 
 DISEASE_NAME_RE = re.compile(r"^[\w\s\-\'’.,()/&]{2,120}$", re.UNICODE)
 ALLOWED_LANGS = set(SUPPORTED_LANGS)
@@ -79,11 +86,50 @@ ALLOWED_LANGS = set(SUPPORTED_LANGS)
 
 # ----- template context -------------------------------------------------------
 
+FR_MONTHS = (
+    "janvier", "février", "mars", "avril", "mai", "juin",
+    "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+)
+
+
+def format_date(iso_date: str, lang: str) -> str:
+    """'2026-11-13' -> 'November 13, 2026' (en) / '13 novembre 2026' (fr)."""
+    try:
+        parsed = dt.date.fromisoformat(iso_date)
+    except (TypeError, ValueError):
+        return iso_date or ""
+    if lang == "fr":
+        day = "1er" if parsed.day == 1 else str(parsed.day)
+        return f"{day} {FR_MONTHS[parsed.month - 1]} {parsed.year}"
+    return f"{parsed.strftime('%B')} {parsed.day}, {parsed.year}"
+
+
+_asset_versions: dict[str, tuple[int, str]] = {}
+
+
+def asset_url(path: str) -> str:
+    """URL with a content hash so the file can be cached for a year."""
+    path = path.lstrip("/")
+    file_path = FRONTEND_DIR / path
+    try:
+        mtime = file_path.stat().st_mtime_ns
+    except OSError:
+        return f"/{path}"
+    cached = _asset_versions.get(path)
+    if not cached or cached[0] != mtime:
+        digest = hashlib.sha256(file_path.read_bytes()).hexdigest()[:10]
+        cached = (mtime, digest)
+        _asset_versions[path] = cached
+    return f"/{path}?v={cached[1]}"
+
+
 @app.context_processor
 def _inject_globals():
     return {
         "site_name": "UpToCure",
         "site_url": seo.SITE_URL,
+        "asset": asset_url,
+        "page_url": seo.site_url(request.path),
     }
 
 
@@ -110,6 +156,10 @@ def _base_context(lang: str, *, slug: str | None = None, search_query: str | Non
 # ----- headers ----------------------------------------------------------------
 
 def _security_headers(response: Response) -> Response:
+    if seo.SITE_URL.startswith("https://"):
+        # Browsers ignore HSTS received over plain http, so this is safe to
+        # send unconditionally. No includeSubDomains: only this host is vouched for.
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -125,9 +175,36 @@ def _cache(response: Response, *, seconds: int) -> Response:
     return response
 
 
+IMMUTABLE_CACHE = "public, max-age=31536000, immutable"
+
+
 @app.after_request
 def _apply_default_headers(response: Response) -> Response:
+    # Versioned assets (?v=<hash>) never change under the same URL.
+    if request.args.get("v") and response.status_code == 200 and request.endpoint == "static":
+        response.headers["Cache-Control"] = IMMUTABLE_CACHE
     return _security_headers(response)
+
+
+# Paths whose canonical form ends with a slash.
+_SLASH_CANONICAL = {"/", "/fr/"}
+
+
+@app.before_request
+def _canonical_redirects():
+    """301 duplicate URLs (trailing slash, uppercase slugs) to their canonical form."""
+    path = request.path
+    target = path
+    if path.endswith("/") and path not in _SLASH_CANONICAL and not path.startswith("/api/"):
+        target = path.rstrip("/") or "/"
+    if target.startswith("/reports/") and target != target.lower():
+        target = target.lower()
+    if target in ("/index.html", "/index.htm"):
+        target = "/"
+    if target != path:
+        query = request.query_string.decode("utf-8", "ignore")
+        return redirect(seo.site_url(target) + (f"?{query}" if query else ""), code=301)
+    return None
 
 
 # ----- HTML pages -------------------------------------------------------------
@@ -194,6 +271,11 @@ def home_fr():
     return _render_home("fr")
 
 
+@app.route("/fr", strict_slashes=True)
+def home_fr_no_slash():
+    return redirect(seo.home_url("fr"), code=301)
+
+
 @app.route("/methodology")
 @app.route("/methodology.html")  # legacy
 def methodology_en():
@@ -229,7 +311,8 @@ def report_page(lang: str, slug: str):
 
     ctx = _base_context(lang, slug=slug)
     canonical = seo.report_url(lang, slug)
-    published_iso = seo._iso_date(report.date)
+    modified_iso = report.date_iso or seo._iso_date(report.date)
+    published_iso = report.first_published_iso or modified_iso
     breadcrumb_items = [
         ("UpToCure", seo.home_url(lang)),
         (t("all_reports_heading", lang), seo.home_url(lang) + "#all-reports"),
@@ -239,7 +322,10 @@ def report_page(lang: str, slug: str):
         report=report,
         canonical_url=canonical,
         published_iso=published_iso,
-        modified_iso=published_iso,
+        modified_iso=modified_iso,
+        updated_display=format_date(modified_iso, lang),
+        report_year=(modified_iso or str(dt.date.today().year))[:4],
+        og_image=seo.og_image_url(lang, slug),
         jsonld_report=seo.jsonld_report(report, lang),
         jsonld_breadcrumb=seo.jsonld_breadcrumb(breadcrumb_items),
         related=related[:6],
@@ -295,16 +381,20 @@ def sitemap_xml():
             "priority": "1.0",
             "alternates": seo.language_alternates(),
         })
+        methodology_alternates = [
+            {"lang": code, "url": seo.methodology_url(code)} for code in SUPPORTED_LANGS
+        ]
+        methodology_alternates.append({"lang": "x-default", "url": seo.methodology_url("en")})
         urls.append({
-            "loc": (seo.SITE_URL + ("/methodology" if lang == "en" else f"/{lang}/methodology")),
+            "loc": seo.methodology_url(lang),
             "changefreq": "monthly",
             "priority": "0.4",
-            "alternates": [],
+            "alternates": methodology_alternates,
         })
         for report in report_parser.list_reports(str(REPORTS_DIR), lang):
             urls.append({
                 "loc": seo.report_url(lang, report.slug),
-                "lastmod": seo._iso_date(report.date) or dt.date.today().isoformat(),
+                "lastmod": report.date_iso or dt.date.today().isoformat(),
                 "changefreq": "weekly",
                 "priority": "0.8",
                 "alternates": seo.language_alternates(slug=report.slug),
@@ -356,7 +446,7 @@ def _render_feed(lang: str):
             f"      <link>{escape(url)}</link>\n"
             f"      <guid isPermaLink=\"true\">{escape(url)}</guid>\n"
             f"      <pubDate>{_rfc822(seo._iso_date(report.date))}</pubDate>\n"
-            f"      <description>{escape(report.summary or '')}</description>\n"
+            f"      <description>{escape(report.meta_description or report.summary or '')}</description>\n"
             "    </item>"
         )
 
@@ -399,6 +489,47 @@ def _legacy_hash_redirect(slug):
 def serve_image(filename):
     response = send_from_directory(IMAGES_DIR, filename)
     return _cache(response, seconds=60 * 60 * 24 * 7)
+
+
+@app.route("/favicon.ico")
+def favicon():
+    response = send_from_directory(IMAGES_DIR, "logo.ico", mimetype="image/x-icon")
+    return _cache(response, seconds=60 * 60 * 24 * 30)
+
+
+@app.route("/manifest.webmanifest")
+def web_manifest():
+    payload = {
+        "name": "UpToCure",
+        "short_name": "UpToCure",
+        "description": t("site_description", "en"),
+        "start_url": "/",
+        "scope": "/",
+        "display": "standalone",
+        "background_color": "#f3f7f8",
+        "theme_color": "#f3f7f8",
+        "icons": [{"src": "/images/logo.png", "sizes": "512x512", "type": "image/png"}],
+    }
+    response = Response(json.dumps(payload, ensure_ascii=False), mimetype="application/manifest+json")
+    return _cache(response, seconds=60 * 60 * 24)
+
+
+@app.route("/og/<lang>/<slug>.png")
+def og_image(lang: str, slug: str):
+    """1200x630 social card for one report, rendered once and cached on disk."""
+    if lang not in ALLOWED_LANGS:
+        abort(404)
+    report = report_parser.get_report(str(REPORTS_DIR), lang, slug)
+    if not report:
+        abort(404)
+    path = og.render_card(
+        title=report.title,
+        subtitle=t("og_subtitle", lang),
+        footer=f"uptocure.com · {format_date(report.date_iso, lang)}",
+        cache_dir=OG_CACHE_DIR,
+        logo_path=IMAGES_DIR / "logo.png",
+    )
+    return _cache(send_file(path, mimetype="image/png"), seconds=60 * 60 * 24)
 
 
 # ----- JSON API ---------------------------------------------------------------

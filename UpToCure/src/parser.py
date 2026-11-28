@@ -32,6 +32,8 @@ import markdown
 import yaml
 from bs4 import BeautifulSoup
 
+from src import conditions
+
 logger = logging.getLogger(__name__)
 
 MARKDOWN_EXTENSIONS = [
@@ -51,6 +53,21 @@ MD_LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 # text fallback (we don't try to render emphasis in summaries).
 MD_INLINE_NOISE_RE = re.compile(r"[*_`]+")
 SUMMARY_MAX_CHARS = 240
+# Search engines show ~155-160 characters of a meta description.
+META_DESCRIPTION_MAX_CHARS = 158
+
+# Template summaries written into the front-matter by older generator versions.
+# They say nothing specific, so the first real paragraph is used instead.
+BOILERPLATE_SUMMARY_RE = re.compile(
+    r"^(recent research efforts aimed at curing|des efforts de recherche r[ée]cents visant [àa] gu[ée]rir)\b",
+    re.IGNORECASE,
+)
+
+# Section headings the translator sometimes leaves in English.
+LOCALIZED_HEADINGS: dict[str, dict[str, str]] = {
+    "fr": {"references": "Références", "sources": "Sources", "overview": "Vue d'ensemble"},
+}
+REFERENCE_HEADINGS = {"references", "références", "sources", "bibliography", "bibliographie"}
 
 # Lines we skip when looking for the first real paragraph inside a chunk.
 _SKIP_LINE_PREFIXES = ("#", "---", ">")
@@ -71,6 +88,14 @@ class Report:
     # HTML-rendered version of the summary for visible UI: markdown links
     # are converted to safe `<a>` tags; everything else is HTML-escaped.
     summary_html: str = ""
+    # Plain text cut to a search-result-friendly length.
+    meta_description: str = ""
+    # ISO dates: `date_iso` is the last update, `first_published_iso` the first
+    # publication (falls back to `date_iso`).
+    date_iso: str = ""
+    first_published_iso: str = ""
+    # In-page table of contents: [{"id": ..., "title": ...}] for each H2.
+    toc: list = field(default_factory=list)
 
     def to_summary(self) -> dict:
         """Listing payload (no HTML content)."""
@@ -125,6 +150,78 @@ def _force_external_links(html: str) -> str:
         link["target"] = "_blank"
         link["rel"] = "noopener noreferrer"
     return str(soup)
+
+
+def _strip_leading_h1(markdown_body: str) -> str:
+    """Drop the body's `# Title` line: the page template renders the only H1."""
+    lines = markdown_body.split("\n")
+    for i, line in enumerate(lines):
+        if not line.strip():
+            continue
+        if line.startswith("# "):
+            del lines[i]
+        break
+    return "\n".join(lines).lstrip("\n")
+
+
+def _localize_headings(markdown_body: str, language: str) -> str:
+    mapping = LOCALIZED_HEADINGS.get(language)
+    if not mapping:
+        return markdown_body
+
+    def _swap(match: re.Match) -> str:
+        replacement = mapping.get(match.group(2).strip().lower())
+        return f"{match.group(1)}{replacement}" if replacement else match.group(0)
+
+    return re.sub(r"^(#{2,3} )(.+?)\s*$", _swap, markdown_body, flags=re.MULTILINE)
+
+
+def _enhance_html(html: str) -> tuple[str, list[dict]]:
+    """Add H2 anchors (for the table of contents) and dedupe the reference list.
+
+    Returns the new HTML and the table of contents.
+    """
+    soup = BeautifulSoup(html, "html.parser")
+    toc: list[dict] = []
+    used: set[str] = set()
+    for heading in soup.find_all("h2"):
+        text = heading.get_text(" ", strip=True)
+        anchor = slugify(text)
+        base, n = anchor, 2
+        while anchor in used:
+            anchor, n = f"{base}-{n}", n + 1
+        used.add(anchor)
+        heading["id"] = anchor
+        toc.append({"id": anchor, "title": text})
+
+        if text.strip().lower() in REFERENCE_HEADINGS:
+            ref_list = heading.find_next_sibling(["ul", "ol"])
+            if ref_list is not None:
+                seen: set[str] = set()
+                for item in ref_list.find_all("li", recursive=False):
+                    link = item.find("a")
+                    key = (link.get("href") if link else item.get_text(strip=True)).rstrip("/").lower()
+                    if key in seen:
+                        item.decompose()
+                    else:
+                        seen.add(key)
+
+    for link in soup.find_all("a"):
+        link["target"] = "_blank"
+        link["rel"] = "noopener noreferrer"
+    return str(soup), toc
+
+
+def _to_iso(value) -> str:
+    if hasattr(value, "strftime"):
+        return value.strftime("%Y-%m-%d")
+    if isinstance(value, str):
+        for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%B %d, %Y"):
+            try:
+                return datetime.strptime(value.strip(), fmt).strftime("%Y-%m-%d")
+            except ValueError:
+                continue
+    return ""
 
 
 def _first_paragraph(markdown_body: str) -> str:
@@ -280,24 +377,35 @@ def _parse_file(path: str, mtime_ns: int, language: str) -> Report:
 
     meta, body = _parse_front_matter(raw)
 
+    filename = os.path.basename(path)
+    slug = slugify(meta.get("slug") or os.path.splitext(filename)[0])
+
     title_match = H1_RE.search(body)
     title = (meta.get("title") or (title_match.group(1) if title_match else "Untitled")).strip()
+    # Reviewed common names (e.g. "Mucoviscidose", not "Fibrose kystique").
+    if language != "en":
+        title = conditions.localized_name(slug, language) or title
 
     date_value = meta.get("date")
     if not date_value:
         date_value = datetime.fromtimestamp(os.path.getmtime(path))
     date_str = _format_date(date_value)
+    date_iso = _to_iso(date_value)
+    first_published_iso = _to_iso(meta.get("first_published")) or date_iso
 
     body = body.replace("] (", "](")  # legacy fix for stray spaces in links
+    body = _strip_leading_h1(body)
+    body = _localize_headings(body, language)
 
-    summary_source = (meta.get("summary") or _first_paragraph(body)).strip()
+    front_summary = str(meta.get("summary") or "").strip()
+    if BOILERPLATE_SUMMARY_RE.match(front_summary):
+        front_summary = ""
+    summary_source = (front_summary or _first_paragraph(body)).strip()
     summary_text, summary_html = _build_summary(summary_source)
+    meta_description, _ = _build_summary(summary_source, limit=META_DESCRIPTION_MAX_CHARS)
 
     html = markdown.markdown(body, extensions=MARKDOWN_EXTENSIONS)
-    html = _force_external_links(html)
-
-    filename = os.path.basename(path)
-    slug = slugify(meta.get("slug") or os.path.splitext(filename)[0])
+    html, toc = _enhance_html(html)
 
     return Report(
         slug=slug,
@@ -305,10 +413,16 @@ def _parse_file(path: str, mtime_ns: int, language: str) -> Report:
         date=date_str,
         summary=summary_text,
         summary_html=summary_html,
+        meta_description=meta_description,
+        date_iso=date_iso,
+        first_published_iso=first_published_iso,
+        toc=toc,
         filename=filename,
         language=language,
         content=html,
-        metadata={k: v for k, v in meta.items() if k not in {"title", "date", "summary", "slug"}},
+        metadata={
+            k: v for k, v in meta.items() if k not in {"title", "date", "summary", "slug", "first_published"}
+        },
     )
 
 

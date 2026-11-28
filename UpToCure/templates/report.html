@@ -1,12 +1,17 @@
 {% extends "base.html" %}
 
-{% block title %}{{ report.title }} — {{ site_name }}{% endblock %}
-{% block description %}{{ report.summary or t('site_description') }}{% endblock %}
+{% block title %}{{ t('report_title', name=report.title, year=report_year) }}{% endblock %}
+{% block description %}{{ report.meta_description or report.summary or t('site_description') }}{% endblock %}
+{% block og_image %}{{ og_image }}{% endblock %}
+{% block og_image_meta %}
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ report.title }} — UpToCure">
+{% endblock %}
 {% block og_type %}article{% endblock %}
 {% block canonical %}{{ canonical_url }}{% endblock %}
 
 {% block extra_meta %}
-<meta name="keywords" content="{{ report.title }}, rare disease, medical research, clinical trials, gene therapy">
 <meta property="article:published_time" content="{{ published_iso }}">
 <meta property="article:modified_time" content="{{ modified_iso }}">
 {% endblock %}
@@ -47,7 +52,7 @@
         <h1>{{ report.title }}</h1>
         {% if report.summary_html %}<p class="report-summary">{{ report.summary_html|safe }}</p>{% endif %}
         <dl class="report-meta">
-            <div><dt>{{ t('report_meta_published') }}</dt><dd><time datetime="{{ published_iso }}">{{ report.date }}</time></dd></div>
+            <div><dt>{{ t('report_meta_published') }}</dt><dd><time datetime="{{ modified_iso }}">{{ updated_display }}</time></dd></div>
             {% if other_language_url %}
             <div>
               <dt>{{ t('report_language_alt') }}</dt>
@@ -56,6 +61,17 @@
             {% endif %}
         </dl>
     </header>
+
+    {% if report.toc|length > 2 %}
+    <nav class="report-toc" aria-labelledby="tocHeading">
+        <h2 id="tocHeading" class="report-toc-title">{{ t('toc_heading') }}</h2>
+        <ol>
+            {% for item in report.toc %}
+            <li><a href="#{{ item.id }}">{{ item.title }}</a></li>
+            {% endfor %}
+        </ol>
+    </nav>
+    {% endif %}
 
     <div class="report-body tile-content">
         {{ report.content|safe }}

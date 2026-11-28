@@ -7,10 +7,20 @@ import os
 from collections.abc import Iterable
 from urllib.parse import quote
 
-from src.i18n import DEFAULT_LANG, LANG_LOCALES, SUPPORTED_LANGS, t
+from src import conditions
+from src.i18n import DEFAULT_LANG, SUPPORTED_LANGS, t
 
 SITE_URL = os.environ.get("SITE_URL", "https://uptocure.com").rstrip("/")
 SITE_ORG_NAME = "UpToCure"
+GITHUB_REPO_URL = "https://github.com/yannistevissen/UpToCure"
+
+# The person who builds and runs the project. Reports are machine-written, so
+# this is the maintainer, not the author of each text.
+MAINTAINER = {
+    "@type": "Person",
+    "name": "Yannis Tevissen",
+    "url": "https://github.com/yannistevissen",
+}
 
 
 # ---- URL helpers -------------------------------------------------------------
@@ -25,6 +35,14 @@ def home_url(lang: str) -> str:
 
 def report_url(lang: str, slug: str) -> str:
     return site_url(f"/reports/{lang}/{quote(slug)}")
+
+
+def methodology_url(lang: str) -> str:
+    return site_url("/methodology") if lang == DEFAULT_LANG else site_url(f"/{lang}/methodology")
+
+
+def og_image_url(lang: str, slug: str) -> str:
+    return site_url(f"/og/{lang}/{quote(slug)}.png")
 
 
 def language_alternates(slug: str | None = None) -> list[dict]:
@@ -77,7 +95,8 @@ def jsonld_organization() -> str:
         "name": SITE_ORG_NAME,
         "url": SITE_URL,
         "logo": site_url("/images/logo.png"),
-        "sameAs": ["https://github.com/yannistevissen/UpToCure"],
+        "sameAs": [GITHUB_REPO_URL],
+        "founder": MAINTAINER,
     }
     return _dumps(payload)
 
@@ -95,20 +114,39 @@ def jsonld_breadcrumb(items: Iterable[tuple[str, str]]) -> str:
     return _dumps(payload)
 
 
+def jsonld_condition(report, lang: str) -> dict:
+    """MedicalCondition with reviewed identifiers (Orphanet, OMIM, ICD-10, MeSH)."""
+    condition: dict = {"@type": "MedicalCondition", "name": report.title}
+    english = conditions.localized_name(report.slug, "en")
+    if lang != "en" and english and english != report.title:
+        condition["alternateName"] = english
+    codes = conditions.medical_codes(report.slug)
+    if codes:
+        condition["code"] = codes
+    links = conditions.same_as(report.slug)
+    if links:
+        condition["sameAs"] = links
+    return condition
+
+
 def jsonld_report(report, lang: str) -> str:
     """Build MedicalScholarlyArticle + MedicalCondition JSON-LD for a report."""
     url = report_url(lang, report.slug)
+    updated = report.date_iso or _iso_date(report.date)
     payload = {
         "@context": "https://schema.org",
         "@type": ["MedicalScholarlyArticle", "MedicalWebPage"],
         "headline": report.title,
         "name": report.title,
-        "description": report.summary or t("site_description", lang),
+        "description": report.meta_description or report.summary or t("site_description", lang),
         "url": url,
-        "inLanguage": LANG_LOCALES.get(lang, lang),
-        "datePublished": report.metadata.get("date_iso") or _iso_date(report.date),
-        "dateModified": report.metadata.get("updated") or report.metadata.get("date_iso") or _iso_date(report.date),
+        "image": og_image_url(lang, report.slug),
+        "inLanguage": lang,
+        "datePublished": report.first_published_iso or updated,
+        "dateModified": updated,
         "isAccessibleForFree": True,
+        "publishingPrinciples": methodology_url(lang),
+        "maintainer": MAINTAINER,
         "audience": {"@type": "MedicalAudience", "audienceType": ["Patient", "Researcher"]},
         "publisher": {
             "@type": "Organization",
@@ -117,10 +155,7 @@ def jsonld_report(report, lang: str) -> str:
             "logo": {"@type": "ImageObject", "url": site_url("/images/logo.png")},
         },
         "mainEntityOfPage": {"@type": "WebPage", "@id": url},
-        "about": {
-            "@type": "MedicalCondition",
-            "name": report.title,
-        },
+        "about": jsonld_condition(report, lang),
     }
     if report.metadata.get("model"):
         payload["creator"] = {"@type": "SoftwareApplication", "name": str(report.metadata["model"])}

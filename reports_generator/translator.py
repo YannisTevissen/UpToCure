@@ -42,6 +42,37 @@ def lang_name(code: str) -> str:
     return LANG_NAMES.get(code.lower(), code)
 
 
+# Reviewed common disease names per language (built from Wikidata, see
+# UpToCure/scripts/build_conditions.py). A literal translation is often not the
+# name readers search for: "Cystic Fibrosis" is "Mucoviscidose" in French.
+CONDITIONS_PATH = Path(__file__).resolve().parent.parent / "UpToCure" / "src" / "data" / "conditions.yaml"
+
+# Section headings the line translator tends to leave in English.
+HEADING_TRANSLATIONS = {"fr": {"References": "Références"}}
+
+
+def known_name(english_title: str, target_lang: str) -> str | None:
+    """Reviewed name for `english_title` in `target_lang`, if any."""
+    try:
+        data = yaml.safe_load(CONDITIONS_PATH.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return None
+    wanted = english_title.strip().lower()
+    for entry in data.values():
+        if isinstance(entry, dict) and str(entry.get("name_en", "")).strip().lower() == wanted:
+            return entry.get(f"name_{target_lang}")
+    return None
+
+
+def _translate_headings(body: str, tgt: str) -> str:
+    mapping = HEADING_TRANSLATIONS.get(tgt, {})
+    lines = body.split("\n")
+    for i, line in enumerate(lines):
+        if line.startswith("## ") and line[3:].strip() in mapping:
+            lines[i] = "## " + mapping[line[3:].strip()]
+    return "\n".join(lines)
+
+
 # ---- LLM-based translation ---------------------------------------------------
 
 def _split_front_matter(content: str) -> tuple[str | None, str]:
@@ -59,6 +90,7 @@ def translate_markdown_llm(content: str, src: str, tgt: str, client: LLMClient) 
     fm_raw, body = _split_front_matter(content)
     lines = body.split("\n")
     translated_body = "\n".join(client.translate_lines(lines, lang_name(src), lang_name(tgt)))
+    translated_body = _translate_headings(translated_body, tgt)
     if fm_raw is None:
         return translated_body
     try:
@@ -67,11 +99,14 @@ def translate_markdown_llm(content: str, src: str, tgt: str, client: LLMClient) 
         meta = {}
     if not isinstance(meta, dict):
         meta = {}
+    source_title = meta.get("title") if isinstance(meta.get("title"), str) else None
     for key in ("title", "summary"):
         value = meta.get(key)
         if isinstance(value, str) and value.strip():
             translated = client.translate(value, lang_name(src), lang_name(tgt)).strip()
             meta[key] = translated[:1].upper() + translated[1:]
+    if source_title and (reviewed := known_name(source_title, tgt)):
+        meta["title"] = reviewed
     # Keep the body H1 in sync with the translated title: the line translator
     # occasionally leaves headings in the source language.
     title = meta.get("title")
