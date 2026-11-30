@@ -112,8 +112,8 @@ def test_table_of_contents_links_to_section_anchors(cf_client):
 
 def test_reference_list_is_deduplicated(cf_client):
     html = cf_client.get("/reports/en/cystic-fibrosis").get_data(as_text=True)
-    references = html.split('id="references"')[1].split("</ul>")[0]
-    assert references.count("<li>") == 2
+    references = html.split('id="references"')[1].split("</ol>")[0]
+    assert references.count("<li ") == 2
 
 
 def test_report_jsonld_language_dates_codes(cf_client):
@@ -250,14 +250,14 @@ def test_chinese_report_page(zh_client):
 
 def test_reports_link_every_other_language(zh_client):
     html = zh_client.get("/reports/en/cystic-fibrosis").get_data(as_text=True)
-    assert 'hreflang="fr" lang="fr" rel="alternate">Français — Mucoviscidose</a>' in html
-    assert 'hreflang="zh-Hans" lang="zh-Hans" rel="alternate">简体中文 — 囊性纤维化</a>' in html
-    assert '<option value="zh" data-url="https://uptocure.com/reports/zh/cystic-fibrosis"' in html
+    assert 'hreflang="fr" lang="fr" rel="alternate">Mucoviscidose (Français)</a>' in html
+    assert 'hreflang="zh-Hans" lang="zh-Hans" rel="alternate">囊性纤维化 (简体中文)</a>' in html
+    assert '<option value="zh" data-url="/reports/zh/cystic-fibrosis"' in html
 
 
 def test_chinese_sections_and_sitemap(zh_client):
     assert zh_client.get("/zh/").status_code == 200
-    assert zh_client.get("/zh/methodology").get_data(as_text=True).count("<h1>我们的方法</h1>") == 1
+    assert zh_client.get("/zh/methodology").get_data(as_text=True).count("<h1>方法说明</h1>") == 1
     assert zh_client.get("/zh").headers["Location"] == "https://uptocure.com/zh/"
     assert "<language>zh-hans</language>" in zh_client.get("/zh/feed.xml").get_data(as_text=True)
     xml = zh_client.get("/sitemap.xml").get_data(as_text=True)

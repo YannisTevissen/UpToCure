@@ -15,9 +15,9 @@
 {% block body_class %}home-page{% endblock %}
 
 {% block content %}
-<section class="home-hero" aria-labelledby="homeBrand">
-    <p class="home-brand" id="homeBrand">{{ site_name }}</p>
-    <h1 class="home-headline">{{ t('home_h1') }}</h1>
+<section class="home-hero" aria-labelledby="homeHeadline">
+    {% if sources_total != '0' %}<p class="home-facts">{{ t('home_facts', sources=sources_total, date=last_update) }}</p>{% endif %}
+    <h1 class="home-headline" id="homeHeadline">{{ t('home_h1') }}</h1>
     <p class="home-intro">{{ t('home_intro', count=reports|length) }}</p>
 
     <form class="report-picker" action="/search" method="get" role="search"
@@ -56,8 +56,8 @@
         {% for report in featured_reports %}
         <li>
             <a href="/reports/{{ lang }}/{{ report.slug }}">
-                <span class="featured-title">{{ report.title }}
-                    {%- if report.slug in recent_slugs %} <span class="badge-updated">{{ t('badge_updated') }}</span>{% endif %}</span>
+                <span class="featured-title">{{ report.title }}</span>
+                <time class="entry-date" datetime="{{ report.date_iso }}">{{ report.date_iso }}</time>
                 {% if report.summary %}<span class="featured-summary">{{ report.summary }}</span>{% endif %}
             </a>
         </li>
@@ -93,9 +93,6 @@
         {% set new_letter = index_letters and (loop.first or letter != prev_letter) %}
         <li data-browse-item data-title="{{ report.title }}" data-letter="{{ letter }}"
             {% if new_letter %}id="letter-{{ letter }}"{% endif %}>
-            {% if new_letter %}
-            <span class="letter-marker" aria-hidden="true">{{ letter }}</span>
-            {% endif %}
             <a href="/reports/{{ lang }}/{{ report.slug }}">
                 <span class="report-index-title">{{ report.title }}
                     {%- if report.slug in recent_slugs %} <span class="badge-updated">{{ t('badge_updated') }}</span>{% endif %}</span>
@@ -114,11 +111,11 @@
 {% block end_of_body %}
 <dialog id="requestDialog" class="dialog">
     <form id="diseaseRequestForm" class="dialog-content" method="dialog">
-        <button type="button" class="dialog-close" data-close aria-label="Close">×</button>
+        <button type="button" class="dialog-close" data-close aria-label="{{ t('close') }}">×</button>
         <h2>{{ t('request_report_cta') }}</h2>
         <label class="visually-hidden" for="diseaseName">{{ t('search_placeholder') }}</label>
         <input type="text" id="diseaseName" name="diseaseName" required minlength="2" maxlength="120" autocomplete="off">
-        <button type="submit">Submit</button>
+        <button type="submit">{{ t('request_submit') }}</button>
         <p id="requestStatus" class="request-status" role="status" aria-live="polite"></p>
     </form>
 </dialog>

@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import time
 from dataclasses import dataclass
 from typing import Iterable
@@ -33,6 +34,32 @@ from typing import Iterable
 from openai import OpenAI
 
 logger = logging.getLogger(__name__)
+
+# Two ways a translated line goes wrong in production: the model echoes the
+# source ("<English> Translation: <French>") or returns it untranslated. Link
+# anchor text stays in English by design, so it is left out of the check.
+_ECHO_RE = re.compile(r"^.*\b(?:Translation|Traduction)\s*:\s*", re.S)
+_ANCHOR_RE = re.compile(r"\[[^\]]*\]\([^)]*\)")
+_ENGLISH_RE = re.compile(r"\b(?:the|and|with|which|of)\b", re.I)
+
+
+def strip_echo(text: str) -> str:
+    """Keep only what follows a leaked "Translation:" marker."""
+    return _ECHO_RE.sub("", text)
+
+
+def looks_english(text: str) -> bool:
+    # ponytail: stopword count, fine for FR/ZH targets; a real language detector if more targets appear
+    return len(_ENGLISH_RE.findall(_ANCHOR_RE.sub("", text))) >= 6
+
+
+def untranslated_lines(markdown: str) -> int:
+    """Prose lines of a translated report that leaked English (references excluded)."""
+    return sum(
+        1 for line in markdown.splitlines()
+        if line.strip() and not line.lstrip().startswith(("#", "- [", "---"))
+        and (_ECHO_RE.match(line) or looks_english(line))
+    )
 
 
 PROVIDER_DEFAULTS = {
@@ -179,8 +206,11 @@ class LLMClient:
         system = (
             "You are a professional medical translator. Translate the user's text "
             f"from {source_lang} to {target_lang}. Preserve markdown syntax EXACTLY: "
-            "do not modify URLs, anchor text inside [...], code spans, headings, "
-            "lists, emphasis, or whitespace. Translate proper nouns conservatively. "
+            "do not modify URLs, anchor text inside [...], code spans, or whitespace, "
+            "and keep heading, list and emphasis markers. Translate the text of "
+            "headings and bold labels like any other text. Translate proper nouns conservatively. "
+            "Keep the plain, factual register of the source: no em dashes, no added "
+            "flourishes or hype. "
             "Return only the translation, no explanations."
         )
         messages = [
@@ -221,15 +251,26 @@ class LLMClient:
                 # Model didn't preserve the separator — fall back to line-by-line
                 logger.warning("Batch translation lost separators, falling back per-line")
                 for idx, text in batch:
-                    out[idx] = self.translate(text, source_lang, target_lang)
+                    out[idx] = check(text, self.translate(text, source_lang, target_lang))
             else:
-                for (idx, _), part in zip(batch, parts):
-                    out[idx] = part.strip("\n")
+                for (idx, text), part in zip(batch, parts):
+                    out[idx] = check(text, part.strip("\n"))
             batch.clear()
+
+        def check(source: str, translated: str) -> str:
+            translated = strip_echo(translated)
+            if target_lang == "English" or not looks_english(translated):
+                return translated
+            retry = strip_echo(self.translate(source, source_lang, target_lang))
+            if looks_english(retry):
+                logger.warning("Line still looks untranslated: %.70s", source)
+            return retry
 
         for idx, line in enumerate(lines):
             stripped = line.strip()
-            if not stripped or stripped in {"---", "```"} or stripped.startswith("```"):
+            # `## ` section names come from translator.HEADING_TRANSLATIONS so
+            # they stay identical across reports; `### ` subheadings are translated.
+            if not stripped or stripped in {"---", "```"} or stripped.startswith(("```", "## ")):
                 out[idx] = line
                 continue
             batch.append((idx, line))

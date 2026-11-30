@@ -32,21 +32,6 @@
     </ol>
 </nav>
 
-<p class="trust-banner" role="note">
-    {{ t('trust_banner') }}
-    <a href="{{ methodology_url }}">{{ t('methodology_link') }}</a>
-</p>
-
-<a class="back-button" href="{{ home_url }}">{{ t('report_back') }}</a>
-
-<form class="content-search" action="/search" method="get" role="search"
-      aria-label="{{ t('search_placeholder') }}">
-    <label class="visually-hidden" for="contentSearch">{{ t('search_placeholder') }}</label>
-    <input id="contentSearch" type="search" name="q" placeholder="{{ t('search_placeholder') }}" autocomplete="off">
-    {% if lang != 'en' %}<input type="hidden" name="lang" value="{{ lang }}">{% endif %}
-    <button type="submit" aria-label="{{ t('search_placeholder') }}"><span aria-hidden="true">→</span></button>
-</form>
-
 <article class="report-article">
     <header class="report-header">
         <h1>{{ report.title }}</h1>
@@ -64,6 +49,10 @@
             </div>
             {% endif %}
         </dl>
+        <p class="report-note" role="note">
+            {{ t('trust_banner') }}
+            <a href="{{ methodology_url }}">{{ t('methodology_link') }}</a>
+        </p>
     </header>
 
     {% if report.toc|length > 2 %}
@@ -92,6 +81,14 @@
     </ul>
 </aside>
 {% endif %}
+
+<form class="content-search content-search--end" action="/search" method="get" role="search"
+      aria-label="{{ t('search_placeholder') }}">
+    <label class="visually-hidden" for="contentSearch">{{ t('search_placeholder') }}</label>
+    <input id="contentSearch" type="search" name="q" placeholder="{{ t('search_placeholder') }}" autocomplete="off">
+    {% if lang != 'en' %}<input type="hidden" name="lang" value="{{ lang }}">{% endif %}
+    <button type="submit" aria-label="{{ t('search_placeholder') }}"><span aria-hidden="true">→</span></button>
+</form>
 
 <section class="request-report-container">
     <a class="request-report-btn" href="{{ home_url }}#request">{{ t('request_report_cta') }}</a>

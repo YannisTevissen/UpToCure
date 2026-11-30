@@ -20,7 +20,7 @@ import yaml
 from dotenv import load_dotenv
 from tqdm import tqdm
 
-from llm import LLMClient
+from llm import LLMClient, untranslated_lines
 
 load_dotenv()
 
@@ -123,6 +123,9 @@ def translate_markdown_llm(content: str, src: str, tgt: str, client: LLMClient) 
         meta["title"] = reviewed
     # Lets the refresh job re-translate the catalog when the model changes.
     meta["translated_with"] = client.config.translation_model
+    # English lines still left after the per-line retry (0 when clean). Its
+    # presence also tells the refresh job this file went through that check.
+    meta["untranslated_lines"] = untranslated_lines(translated_body)
     # Keep the body H1 in sync with the translated title: the line translator
     # occasionally leaves headings in the source language.
     title = meta.get("title")
