@@ -154,6 +154,15 @@ def available_langs(slug: str | None = None) -> list[str]:
     return langs
 
 
+def _local(url: str) -> str:
+    """Site-relative form of an absolute site URL, for links people click.
+
+    Canonical, hreflang, sitemap and JSON-LD URLs stay absolute; on-page links
+    are relative so a local or staging copy doesn't send visitors to production.
+    """
+    return url.removeprefix(seo.SITE_URL) or "/"
+
+
 def _base_context(
     lang: str,
     *,
@@ -173,7 +182,7 @@ def _base_context(
             "tag": a["hreflang"],
             "name": LANG_NAMES.get(a["lang"], a["lang"]),
             "short": LANG_SHORT.get(a["lang"], a["lang"].upper()),
-            "url": a["url"],
+            "url": _local(a["url"]),
         }
         for a in alternates
         if a["lang"] != "x-default"
@@ -185,8 +194,8 @@ def _base_context(
         "t": lambda key, **kw: t(key, lang, **kw),
         "alternates": alternates,
         "lang_options": lang_options,
-        "home_url": seo.home_url(lang),
-        "methodology_url": seo.methodology_url(lang),
+        "home_url": _local(seo.home_url(lang)),
+        "methodology_url": _local(seo.methodology_url(lang)),
         "feed_url": seo.feed_url(lang),
         "jsonld_website": seo.jsonld_website(lang),
         "jsonld_organization": seo.jsonld_organization(),
@@ -259,20 +268,9 @@ def _recent_slugs(reports) -> set[str]:
     return {r.slug for r in reports if (seo._iso_date(r.date) or "") >= cutoff}
 
 
-def _featured_reports(reports, recent_slugs: set[str], limit: int = 5):
-    """Prefer recently updated reports; fill from the alpha list if needed."""
-    recent = [r for r in reports if r.slug in recent_slugs]
-    recent.sort(key=lambda r: seo._iso_date(r.date) or "", reverse=True)
-    featured = recent[:limit]
-    if len(featured) < limit:
-        seen = {r.slug for r in featured}
-        for report in reports:
-            if report.slug in seen:
-                continue
-            featured.append(report)
-            if len(featured) >= limit:
-                break
-    return featured
+def _featured_reports(reports, limit: int = 5):
+    """The most recently updated reports, newest first, so "Recently updated" is true."""
+    return sorted(reports, key=lambda r: seo._iso_date(r.date) or "", reverse=True)[:limit]
 
 
 def _index_letters(reports) -> list[str]:
@@ -287,6 +285,10 @@ def _index_letters(reports) -> list[str]:
     return letters
 
 
+def _format_count(n: int, lang: str) -> str:
+    return f"{n:,}".replace(",", "\u202f") if lang == "fr" else f"{n:,}"
+
+
 def _render_home(lang: str):
     reports = report_parser.list_reports(str(REPORTS_DIR), lang)
     if lang == "zh":
@@ -298,8 +300,11 @@ def _render_home(lang: str):
     ctx.update(
         reports=reports,
         recent_slugs=recent,
-        featured_reports=_featured_reports(reports, recent),
+        featured_reports=_featured_reports(reports),
         index_letters=[] if lang == "zh" else _index_letters(reports),
+        sources_total=_format_count(sum(r.sources for r in reports), lang),
+        # Non-breaking hyphens: the date never splits across lines on phones.
+        last_update=max((r.date_iso for r in reports), default="").replace("-", "\u2011"),
         jsonld_list=seo.jsonld_item_list(reports, lang),
     )
     response = Response(render_template("home.html", **ctx))
@@ -375,8 +380,8 @@ def report_page(lang: str, slug: str):
             other_languages.append({
                 "code": code,
                 "tag": LANG_TAGS.get(code, code),
-                "url": seo.report_url(code, slug),
-                "label": f"{LANG_NAMES.get(code, code)} — {other.title}",
+                "url": _local(seo.report_url(code, slug)),
+                "label": f"{other.title} ({LANG_NAMES.get(code, code)})",
             })
 
     ctx = _base_context(lang, slug=slug)

@@ -121,3 +121,45 @@ def test_summary_html_drops_unsafe_link_scheme(tmp_path):
     assert "<a " not in report.summary_html
     # The visible link text is still present.
     assert "Click here" in report.summary_html
+
+
+def test_tidy_prose_turns_run_in_labels_into_subheadings_and_drops_em_dashes():
+    from src.parser import _tidy_prose
+
+    body = "**Gene therapy.** AAV works—in mice—so far.\n\n- [Paper](https://a.org) — Smith, 2024."
+    assert _tidy_prose(body, "en") == (
+        "### Gene therapy\n\nAAV works, in mice, so far.\n\n- [Paper](https://a.org) — Smith, 2024."
+    )
+    assert _tidy_prose("**基因治疗。**文本——说明", "zh") == "### 基因治疗\n\n文本——说明"
+    echoed = "The trial enrolled six children [s](https://a.org) Translation: L’essai a inclus six enfants [s](https://a.org)"
+    assert _tidy_prose(echoed, "fr") == "L’essai a inclus six enfants [s](https://a.org)"
+
+
+def test_site_copy_has_no_em_dashes_or_trailing_ellipses():
+    from src.i18n import STRINGS
+
+    for key, langs in STRINGS.items():
+        if key.endswith("_title"):  # "Page — UpToCure" title separators are fine
+            continue
+        for lang, text in langs.items():
+            assert "—" not in text, (key, lang)
+            assert not text.endswith("…"), (key, lang)
+
+
+def test_inline_sources_become_numbered_citations():
+    import markdown
+
+    from src.parser import _enhance_html
+
+    md = (
+        "## Overview\n\nGene therapy works [Trial A](https://a.org/) [Trial B](https://b.org). "
+        "See [elsewhere](https://c.org).\n\n## References\n\n"
+        "- [Trial A](https://a.org) — X, 2024.\n- [Trial B](https://b.org) — Y, 2025.\n"
+        "- [Trial A again](https://a.org/) — X, 2024.\n"
+    )
+    html, toc, sources = _enhance_html(markdown.markdown(md))
+    assert sources == 2
+    assert 'works<sup class="cite"><a aria-label="[1] Trial A"' in html
+    assert '>2</a></sup>' in html
+    assert '<a href="https://c.org" rel="noopener noreferrer" target="_blank">elsewhere</a>' in html
+    assert '<ol class="references">' in html and 'id="ref-2"' in html and "again" not in html

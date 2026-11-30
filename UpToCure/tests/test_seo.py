@@ -120,7 +120,7 @@ def test_search_noindex_when_query(client):
 def test_search_no_results(client):
     res = client.get("/search?q=xyznomatch")
     html = res.data.decode("utf-8")
-    assert "No reports" in html or "Aucun rapport" in html
+    assert "No report matches" in html or "Aucun rapport" in html
 
 
 # ---- 404 page ---------------------------------------------------------------

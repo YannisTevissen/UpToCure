@@ -101,6 +101,8 @@ class Report:
     first_published_iso: str = ""
     # In-page table of contents: [{"id": ..., "title": ...}] for each H2.
     toc: list = field(default_factory=list)
+    # Number of distinct references the report cites.
+    sources: int = 0
 
     def to_summary(self) -> dict:
         """Listing payload (no HTML content)."""
@@ -181,14 +183,50 @@ def _localize_headings(markdown_body: str, language: str) -> str:
     return re.sub(r"^(#{2,3} )(.+?)\s*$", _swap, markdown_body, flags=re.MULTILINE)
 
 
-def _enhance_html(html: str) -> tuple[str, list[dict]]:
-    """Add H2 anchors (for the table of contents) and dedupe the reference list.
+# `**Gene therapy.** Text…` at the start of a paragraph: a bold run-in label.
+RUN_IN_LABEL_RE = re.compile(r"^\*\*([^*\n]{2,80}?)[.:。：]\*\*[ \t]*", re.MULTILINE)
+EM_DASH_RE = re.compile(r"\s*—\s*")
+# "<English paragraph> Translation: <French paragraph>": the translator echoed its source.
+TRANSLATION_ECHO_RE = re.compile(r"^[^#\n][^\n]*\b(?:Translation|Traduction)\s*:\s*", re.MULTILINE)
 
-    Returns the new HTML and the table of contents.
+
+def _tidy_prose(markdown_body: str, language: str) -> str:
+    """Undo machine-writing tells in reports already published.
+
+    In translations, an echoed English source before "Translation:" is dropped.
+    Bold run-in labels become real `###` subheadings, and em dashes become
+    commas (not in Chinese, where —— is ordinary punctuation). Reference
+    bullets keep their `— Author, year` separator. New reports are written
+    without either (see reports_generator/slop.py), so this only matters
+    until the monthly refresh has regenerated the catalog.
+    """
+    if language != "en":
+        markdown_body = TRANSLATION_ECHO_RE.sub("", markdown_body)
+    markdown_body = RUN_IN_LABEL_RE.sub(lambda m: f"### {m.group(1).strip()}\n\n", markdown_body)
+    if language == "zh":
+        return markdown_body
+    # ponytail: comma for every em dash; a rare dash that introduces a list reads a bit flat
+    return "\n".join(
+        line if line.lstrip().startswith(("- ", "* ")) else EM_DASH_RE.sub(", ", line)
+        for line in markdown_body.split("\n")
+    )
+
+
+def _ref_key(href: str) -> str:
+    return href.rstrip("/").lower()
+
+
+def _enhance_html(html: str) -> tuple[str, list[dict], int]:
+    """Add H2 anchors, number the reference list and turn inline sources into citations.
+
+    Inline links to a listed reference become journal-style numbered
+    superscripts (`¹`) that still open the source, with its title on hover.
+    Returns the new HTML, the table of contents and the number of references.
     """
     soup = BeautifulSoup(html, "html.parser")
     toc: list[dict] = []
     used: set[str] = set()
+    ref_list = None
     for heading in soup.find_all("h2"):
         text = heading.get_text(" ", strip=True)
         anchor = slugify(text)
@@ -201,20 +239,39 @@ def _enhance_html(html: str) -> tuple[str, list[dict]]:
 
         if text.strip().lower() in REFERENCE_HEADINGS:
             ref_list = heading.find_next_sibling(["ul", "ol"])
-            if ref_list is not None:
-                seen: set[str] = set()
-                for item in ref_list.find_all("li", recursive=False):
-                    link = item.find("a")
-                    key = (link.get("href") if link else item.get_text(strip=True)).rstrip("/").lower()
-                    if key in seen:
-                        item.decompose()
-                    else:
-                        seen.add(key)
+
+    numbers: dict[str, int] = {}
+    if ref_list is not None:
+        ref_list.name = "ol"
+        ref_list["class"] = "references"
+        for item in ref_list.find_all("li", recursive=False):
+            link = item.find("a")
+            key = _ref_key(link.get("href")) if link else item.get_text(strip=True).lower()
+            if key in numbers:
+                item.decompose()
+                continue
+            numbers[key] = len(numbers) + 1
+            item["id"] = f"ref-{numbers[key]}"
+
+        for link in soup.find_all("a", href=True):
+            n = numbers.get(_ref_key(link["href"]))
+            if not n or link.find_parent("ol", class_="references"):
+                continue
+            prev = link.previous_sibling
+            if isinstance(prev, str):
+                prev.replace_with(prev.rstrip())
+            title = link.get_text(" ", strip=True)
+            cite = soup.new_tag("sup", attrs={"class": "cite"})
+            link.replace_with(cite)
+            link.string = str(n)
+            link["title"] = title
+            link["aria-label"] = f"[{n}] {title}"
+            cite.append(link)
 
     for link in soup.find_all("a"):
         link["target"] = "_blank"
         link["rel"] = "noopener noreferrer"
-    return str(soup), toc
+    return str(soup), toc, len(numbers)
 
 
 def _to_iso(value) -> str:
@@ -401,6 +458,7 @@ def _parse_file(path: str, mtime_ns: int, language: str) -> Report:
     body = body.replace("] (", "](")  # legacy fix for stray spaces in links
     body = _strip_leading_h1(body)
     body = _localize_headings(body, language)
+    body = _tidy_prose(body, language)
 
     front_summary = str(meta.get("summary") or "").strip()
     if BOILERPLATE_SUMMARY_RE.match(front_summary):
@@ -415,7 +473,7 @@ def _parse_file(path: str, mtime_ns: int, language: str) -> Report:
     )
 
     html = markdown.markdown(body, extensions=MARKDOWN_EXTENSIONS)
-    html, toc = _enhance_html(html)
+    html, toc, sources = _enhance_html(html)
 
     return Report(
         slug=slug,
@@ -427,6 +485,7 @@ def _parse_file(path: str, mtime_ns: int, language: str) -> Report:
         date_iso=date_iso,
         first_published_iso=first_published_iso,
         toc=toc,
+        sources=sources,
         filename=filename,
         language=language,
         content=html,

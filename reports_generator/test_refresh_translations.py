@@ -64,3 +64,36 @@ def test_translator_stamps_the_model(monkeypatch):
     assert "summary:" not in out          # template summary dropped
     assert "## 参考文献" in out
     assert refresh.TRANSLATED_WITH_RE.search(out).group(1) == "gpt-6-luna"
+
+
+def test_translation_with_english_left_in_is_redone(tmp_path):
+    root = _catalog(tmp_path)
+    leaky = ("The gene therapy program has completed mouse studies and the vector was refined "
+             "with the FDA, which is the next step of the work.")
+    _write(root / "fr" / "B.md", "2026-11-02", "translated_with: gpt-6-luna\n")
+    path = root / "fr" / "B.md"
+    path.write_text(path.read_text(encoding="utf-8") + leaky + "\n", encoding="utf-8")
+    pairs = refresh.select_translations(["B"], root, ["fr"], current_model="gpt-6-luna")
+    assert pairs == [("B", "fr")]
+
+    # Already re-translated with the check: a leftover is not retried every night.
+    _write(path, "2026-11-02", "translated_with: gpt-6-luna\nuntranslated_lines: 1\n")
+    path.write_text(path.read_text(encoding="utf-8") + leaky + "\n", encoding="utf-8")
+    assert refresh.select_translations(["B"], root, ["fr"], current_model="gpt-6-luna") == []
+
+
+def test_translate_lines_drops_echo_and_retries_english():
+    from llm import LLMClient
+
+    english = "The trial enrolled six children and the results of the study were reported with the FDA."
+    replies = iter([
+        f"{english} Translation: L'essai a inclus six enfants.",  # echo: keep the French part
+        english,                                                   # untranslated: retried
+        "Les résultats ont été transmis à la FDA.",
+    ])
+    client = LLMClient.__new__(LLMClient)
+    client.translate = lambda text, src, tgt: next(replies)
+    out = client.translate_lines([english], "English", "French", batch_size=1)
+    assert out == ["L'essai a inclus six enfants."]
+    out = client.translate_lines([english], "English", "French", batch_size=1)
+    assert out == ["Les résultats ont été transmis à la FDA."]

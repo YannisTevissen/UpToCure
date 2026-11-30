@@ -150,6 +150,29 @@ The site updates itself: a systemd timer on the server runs
 Progress is visible at `/api/status`. Server setup lives in
 [`deploy/README.md`](deploy/README.md).
 
+### Writing style check
+
+Research models drift into machine-sounding prose (em dashes, "pivotal",
+"underscoring…", bold run-in labels). Every new report goes through
+`reports_generator/slop.py`:
+
+1. The generation prompt includes the style rules (`STYLE_RULES`).
+2. `find_slop` flags what slipped through, and one cheap call to the
+   translation model rewrites only the flagged sentences.
+3. The edit is kept only if every heading, URL and number is unchanged and
+   fewer sentences are flagged. Otherwise the original is published.
+   The call is recorded in the cost ledger as `unslop`.
+
+Translations get a similar check (`llm.py`): a line that comes back with the
+English source echoed before "Translation:" keeps only the translated part, and
+a line still in English is retried once. The leftover count is stamped as
+`untranslated_lines` in the front matter, and the refresh job re-translates any
+older file with English left in it (once per English version).
+
+Audit any file without calling a model: `python slop.py ../UpToCure/reports/en/*.md`.
+Reports published before this check get bold labels turned into subheadings
+and em dashes into commas at render time (`src/parser.py::_tidy_prose`).
+
 ### Research backends
 
 `RESEARCH_BACKEND` (or `--backend`) selects how a report is researched:

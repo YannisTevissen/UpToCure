@@ -21,8 +21,9 @@ import yaml
 from dotenv import load_dotenv
 
 from backends import BACKENDS, ResearchResult, run_research
-from costs import CostLedger
-from llm import LLMConfig
+from costs import CostLedger, estimate_cost
+from llm import LLMClient, LLMConfig
+from slop import STYLE_RULES, unslop
 
 load_dotenv()
 
@@ -57,7 +58,8 @@ describing how active the field is, the dominant research questions, and how \
 close the community is to a curative therapy. 1 paragraph.
 4. `## Major Breakthroughs and Emerging Therapies` — The most important recent \
 findings, grouped by therapeutic strategy (e.g. gene therapy, gene editing, \
-small molecules, cell therapy, RNA therapeutics). 3–6 paragraphs.
+small molecules, cell therapy, RNA therapeutics), each under its own `### ` \
+subheading. 3–6 paragraphs.
 5. `## Clinical Trials and Experimental Approaches` — Notable ongoing or \
 recently completed trials, phase, sponsor, and reported outcomes when \
 available. 1–3 paragraphs.
@@ -96,11 +98,17 @@ no images, no horizontal rules. Bullet points are only allowed inside the \
 - Do not include a YAML front matter block — it is added automatically.
 - Do not include any text before the `# {disease}` line or after the final \
 reference bullet.
+
+# Writing style
+
+{style_rules}
 """
 
 
 def build_prompt(disease: str) -> str:
-    return PROMPT_TEMPLATE.format(today=dt.date.today().isoformat(), disease=disease)
+    return PROMPT_TEMPLATE.format(
+        today=dt.date.today().isoformat(), disease=disease, style_rules=STYLE_RULES,
+    )
 
 
 def _front_matter(disease: str, result: ResearchResult) -> str:
@@ -146,10 +154,26 @@ def generate_report(
     if not body.startswith("# "):
         body = f"# {disease}\n\n{body}"
 
+    # Research models drift from the style rules; a cheap edit pass fixes only
+    # the flagged sentences and is dropped if it touches a heading, URL or number.
+    ledger = ledger or CostLedger()
+    editor = LLMClient(config)
+    body = unslop(body, editor, model=config.translation_model)
+    if editor.total_input_tokens:
+        ledger.record(
+            kind="unslop",
+            disease=disease,
+            model=config.translation_model,
+            input_tokens=editor.total_input_tokens,
+            output_tokens=editor.total_output_tokens,
+            cost_usd=estimate_cost(
+                config.translation_model, editor.total_input_tokens, editor.total_output_tokens,
+            ),
+        )
+
     content = _front_matter(disease, result) + body + "\n"
     target.write_text(content, encoding="utf-8")
 
-    ledger = ledger or CostLedger()
     month_total = ledger.record(
         kind="generate",
         disease=disease,

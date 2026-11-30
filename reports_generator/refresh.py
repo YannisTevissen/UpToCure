@@ -40,7 +40,7 @@ import yaml
 from dotenv import load_dotenv
 
 from costs import CostLedger, estimate_cost, monthly_budget_usd
-from llm import LLMClient, LLMConfig
+from llm import LLMClient, LLMConfig, untranslated_lines
 from reporter import REPORTS_ROOT, generate_report
 from translator import translate_file
 
@@ -253,6 +253,16 @@ def translated_with(path: Path) -> str | None:
     return match.group(1).strip() if match else None
 
 
+def _leaked_english(path: Path) -> bool:
+    """Translated before the per-line English check existed, and English leaked in.
+
+    Files stamped `untranslated_lines` already went through the check, so a
+    false positive is never re-translated night after night.
+    """
+    text = path.read_text(encoding="utf-8")
+    return "\nuntranslated_lines:" not in text[:3000] and untranslated_lines(text) > 0
+
+
 def select_translations(
     diseases: list[str],
     reports_root: Path,
@@ -263,7 +273,8 @@ def select_translations(
 ) -> list[tuple[str, str]]:
     """(disease, lang) pairs to translate, most urgent first.
 
-    1. Missing translations, or ones older than the EN source.
+    1. Missing translations, ones older than the EN source, or ones with
+       English paragraphs left in them.
     2. Up to `max_retranslations` translations made with a model other than
        `current_model` (e.g. gpt-5-nano, which dropped links), so a model
        switch upgrades the whole catalog over a few nights.
@@ -278,6 +289,8 @@ def select_translations(
         for lang in languages:
             dst = reports_root / lang / f"{disease}.md"
             if not dst.exists() or _report_date(dst) < _report_date(src):
+                pairs.append((disease, lang))
+            elif _leaked_english(dst):
                 pairs.append((disease, lang))
             elif current_model and translated_with(dst) != current_model:
                 retranslate.append((disease, lang))
