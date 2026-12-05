@@ -97,3 +97,25 @@ def test_translate_lines_drops_echo_and_retries_english():
     assert out == ["L'essai a inclus six enfants."]
     out = client.translate_lines([english], "English", "French", batch_size=1)
     assert out == ["Les résultats ont été transmis à la FDA."]
+
+
+def test_section_headings_come_from_the_shared_table():
+    assert translator.section_heading("Clinical Trials and Experimental Approaches", "fr") == (
+        "Essais cliniques et approches expérimentales"
+    )
+    assert translator.section_heading("Scope of Recent Research (2021–present)", "zh") == "近期研究范围（2021年至今）"
+    assert translator.section_heading("Gene therapy", "fr") is None
+
+
+def test_unknown_section_heading_goes_to_the_model():
+    class FakeClient:
+        config = SimpleNamespace(translation_model="gpt-6-luna")
+
+        def translate(self, text, src, tgt):
+            return f"[{tgt}] {text}"
+
+    body = "## Outlook and Future Directions\n\n## Patient Registries\n\n### Gene therapy\n"
+    out = translator._translate_headings(body, "en", "fr", FakeClient())
+    assert "## Perspectives et orientations futures" in out
+    assert "## [French] Patient Registries" in out
+    assert "### Gene therapy" in out  # ### lines are translated with the body, not here

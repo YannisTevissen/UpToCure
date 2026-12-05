@@ -32,7 +32,7 @@ import markdown
 import yaml
 from bs4 import BeautifulSoup
 
-from src import conditions
+from src import conditions, sections
 
 logger = logging.getLogger(__name__)
 
@@ -67,10 +67,11 @@ BOILERPLATE_SUMMARY_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Section headings the translator sometimes leaves in English.
+# Headings outside the fixed section table (src/data/section_headings.yaml)
+# that older reports use.
 LOCALIZED_HEADINGS: dict[str, dict[str, str]] = {
-    "fr": {"references": "Références", "sources": "Sources", "overview": "Vue d'ensemble"},
-    "zh": {"references": "参考文献", "sources": "来源", "overview": "概述"},
+    "fr": {"sources": "Sources"},
+    "zh": {"sources": "来源"},
 }
 REFERENCE_HEADINGS = {"references", "références", "sources", "bibliography", "bibliographie", "参考文献", "来源"}
 
@@ -172,15 +173,21 @@ def _strip_leading_h1(markdown_body: str) -> str:
 
 
 def _localize_headings(markdown_body: str, language: str) -> str:
-    mapping = LOCALIZED_HEADINGS.get(language)
-    if not mapping:
-        return markdown_body
+    """Render the fixed `## ` section names in the page's language.
+
+    The translator leaves `## ` lines in English and relies on the shared table,
+    so this also repairs translations published before that table existed.
+    """
+    extra = LOCALIZED_HEADINGS.get(language, {})
 
     def _swap(match: re.Match) -> str:
-        replacement = mapping.get(match.group(2).strip().lower())
+        text = match.group(2)
+        replacement = sections.localize(text, language)
+        if replacement is None and match.group(1) == "## ":
+            replacement = extra.get(text.strip().lower())
         return f"{match.group(1)}{replacement}" if replacement else match.group(0)
 
-    return re.sub(r"^(#{2,3} )(.+?)\s*$", _swap, markdown_body, flags=re.MULTILINE)
+    return re.sub(r"^(#{2} )(.+?)\s*$", _swap, markdown_body, flags=re.MULTILINE)
 
 
 # `**Gene therapy.** Text…` at the start of a paragraph: a bold run-in label.
@@ -229,7 +236,12 @@ def _enhance_html(html: str) -> tuple[str, list[dict], int]:
     ref_list = None
     for heading in soup.find_all("h2"):
         text = heading.get_text(" ", strip=True)
-        anchor = slugify(text)
+        # Fixed sections share one anchor in every language (#outlook); other
+        # headings use their slug, or a numbered id when the slug is empty
+        # (Chinese text has no ASCII to keep).
+        anchor = sections.section_id(text) or slugify(text)
+        if anchor == "report" and not re.search(r"[a-z0-9]", text.lower()):
+            anchor = f"section-{len(toc) + 1}"
         base, n = anchor, 2
         while anchor in used:
             anchor, n = f"{base}-{n}", n + 1
@@ -237,7 +249,7 @@ def _enhance_html(html: str) -> tuple[str, list[dict], int]:
         heading["id"] = anchor
         toc.append({"id": anchor, "title": text})
 
-        if text.strip().lower() in REFERENCE_HEADINGS:
+        if anchor == "references" or text.strip().lower() in REFERENCE_HEADINGS:
             ref_list = heading.find_next_sibling(["ul", "ol"])
 
     numbers: dict[str, int] = {}

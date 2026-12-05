@@ -1,0 +1,46 @@
+# Fixed `## ` section headings of a report, in every site language.
+#
+# The generator writes these English headings (reports_generator/reporter.py)
+# and the line translator leaves `## ` lines alone, so this table is the single
+# source for their translations. It is read by the site at render time
+# (src/parser.py) and by the translator (reports_generator/translator.py).
+#
+# id:      stable anchor, the same in every language (/reports/zh/x#outlook).
+# {start}: the research window's first year, e.g. "(2020–present)".
+sections:
+  - id: overview
+    en: Overview
+    fr: Vue d'ensemble
+    zh: 概述
+  - id: recent-research
+    en: Scope of Recent Research ({start}–present)
+    fr: Portée de la recherche récente ({start} à aujourd'hui)
+    zh: 近期研究范围（{start}年至今）
+  - id: breakthroughs
+    en: Major Breakthroughs and Emerging Therapies
+    fr: Avancées majeures et thérapies émergentes
+    zh: 重大突破与新兴疗法
+  - id: clinical-trials
+    en: Clinical Trials and Experimental Approaches
+    fr: Essais cliniques et approches expérimentales
+    zh: 临床试验与实验性疗法
+  - id: methods
+    en: Methodologies and Scientific Approaches
+    fr: Méthodologies et approches scientifiques
+    zh: 研究方法与科学路径
+  - id: institutions
+    en: Leading Institutions and Funding
+    fr: Principales institutions et financements
+    zh: 主要研究机构与资金来源
+  - id: limitations
+    en: Strengths, Limitations, and Challenges
+    fr: Points forts, limites et défis
+    zh: 优势、局限与挑战
+  - id: outlook
+    en: Outlook and Future Directions
+    fr: Perspectives et orientations futures
+    zh: 展望与未来方向
+  - id: references
+    en: References
+    fr: Références
+    zh: 参考文献

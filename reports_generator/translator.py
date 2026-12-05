@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+import re
 import sys
 import unicodedata
 from pathlib import Path
@@ -48,8 +49,34 @@ def lang_name(code: str) -> str:
 # name readers search for: "Cystic Fibrosis" is "Mucoviscidose" in French.
 CONDITIONS_PATH = Path(__file__).resolve().parent.parent / "UpToCure" / "src" / "data" / "conditions.yaml"
 
-# Section headings the line translator tends to leave in English.
-HEADING_TRANSLATIONS = {"fr": {"References": "Références"}, "zh": {"References": "参考文献"}}
+# Fixed `## ` section headings in every language, shared with the site
+# (UpToCure/src/data/section_headings.yaml). The line translator skips `## `
+# lines so these names stay identical across reports.
+SECTIONS_PATH = CONDITIONS_PATH.parent / "section_headings.yaml"
+
+
+def _normalize_heading(text: str) -> str:
+    text = unicodedata.normalize("NFKC", text).replace("\u2019", "'")
+    text = re.sub(r"[\-\u2010-\u2015\u2212]", "\u2013", text)
+    return re.sub(r"\s+", " ", text).strip().rstrip(".:").strip().casefold()
+
+
+def section_heading(english: str, target_lang: str) -> str | None:
+    """Translated name of a fixed section heading, or None for any other heading."""
+    try:
+        data = yaml.safe_load(SECTIONS_PATH.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return None
+    key = _normalize_heading(english)
+    for entry in data.get("sections") or []:
+        template, target = str(entry.get("en", "")), entry.get(target_lang)
+        if not target:
+            continue
+        parts = _normalize_heading(template).split("{start}")
+        found = re.fullmatch(r"(\d{4})".join(re.escape(part) for part in parts), key)
+        if found:
+            return str(target).replace("{start}", found.group(1)) if found.groups() else str(target)
+    return None
 
 
 def known_name(english_title: str, target_lang: str) -> str | None:
@@ -73,12 +100,22 @@ def _capitalize(text: str) -> str:
     return text
 
 
-def _translate_headings(body: str, tgt: str) -> str:
-    mapping = HEADING_TRANSLATIONS.get(tgt, {})
+def _translate_headings(body: str, src: str, tgt: str, client: LLMClient | None = None) -> str:
+    """Translate the `## ` lines the line translator skipped.
+
+    Fixed section names come from the shared table; any other `## ` heading
+    (none in today's template) is sent to the model so it never stays English.
+    """
     lines = body.split("\n")
     for i, line in enumerate(lines):
-        if line.startswith("## ") and line[3:].strip() in mapping:
-            lines[i] = "## " + mapping[line[3:].strip()]
+        if not line.startswith("## "):
+            continue
+        text = line[3:].strip()
+        known = section_heading(text, tgt)
+        if known:
+            lines[i] = "## " + known
+        elif client is not None:
+            lines[i] = "## " + client.translate(text, lang_name(src), lang_name(tgt)).strip()
     return "\n".join(lines)
 
 
@@ -99,7 +136,7 @@ def translate_markdown_llm(content: str, src: str, tgt: str, client: LLMClient) 
     fm_raw, body = _split_front_matter(content)
     lines = body.split("\n")
     translated_body = "\n".join(client.translate_lines(lines, lang_name(src), lang_name(tgt)))
-    translated_body = _translate_headings(translated_body, tgt)
+    translated_body = _translate_headings(translated_body, src, tgt, client)
     if fm_raw is None:
         return translated_body
     try:
