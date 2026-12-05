@@ -34,6 +34,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from src import og, seo
 from src import parser as report_parser
+from src import search as report_search
 from src.i18n import (
     DEFAULT_LANG,
     LANG_LOCALES,
@@ -441,16 +442,20 @@ def search_page():
     lang = normalise_lang(request.args.get("lang"))
     all_reports = report_parser.list_reports(str(REPORTS_DIR), lang)
 
-    results: list[report_parser.Report] = []
-    if query:
-        lowered = query.lower()
-        results = [
-            r for r in all_reports
-            if lowered in r.title.lower() or lowered in (r.summary or "").lower()
-        ]
+    found = report_search.search(query, all_reports) if query else {"results": [], "mentions": [], "strong": False}
+    results = [r for r, _score, _how in found["results"]]
+    mentions = [r for r, _score, _how in found["mentions"]]
 
     ctx = _base_context(lang, search_query=query)
-    ctx.update(query=query, results=results, all_reports=all_reports)
+    ctx.update(
+        query=query,
+        results=results,
+        mentions=mentions,
+        # Offer a report request whenever no report clearly matches.
+        offer_request=bool(query) and not found["strong"],
+        request_url=f"{_local(seo.home_url(lang))}?request={quote(query)}#request" if query else None,
+        all_reports=all_reports,
+    )
     response = Response(render_template("search.html", **ctx))
     return _cache(response, seconds=300)
 
@@ -679,6 +684,20 @@ def api_status():
             logger.exception("Unreadable cost ledger")
 
     return _cache(jsonify(payload), seconds=300)
+
+
+@app.route("/api/search")
+def api_search():
+    """Ranked matches for the home page's search box (same engine as /search)."""
+    query = (request.args.get("q") or "").strip()[:120]
+    lang = request.args.get("lang", "en")
+    if lang not in ALLOWED_LANGS:
+        return jsonify(error=True, message=f"Unsupported language '{lang}'"), 400
+    if len(query) < 2:
+        return jsonify(error=False, query=query, results=[])
+    found = report_search.search(query, report_parser.list_reports(str(REPORTS_DIR), lang), limit=10)
+    results = [{"slug": r.slug, "title": r.title, "score": score, "match": how} for r, score, how in found["results"]]
+    return _cache(jsonify(error=False, query=query, results=results, strong=found["strong"]), seconds=300)
 
 
 @app.route("/api/reports")

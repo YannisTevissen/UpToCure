@@ -11,20 +11,23 @@ export function initRequestDialog() {
 
     if (!button || !dialog || !form || !input || !status) return;
 
-    const open = () => {
+    // "/?request=<name>#request", from a search that found nothing, pre-fills the name.
+    const requested = new URLSearchParams(window.location.search).get('request') || '';
+
+    const open = (prefill = '') => {
         status.textContent = '';
         status.className = 'request-status';
-        input.value = '';
+        input.value = typeof prefill === 'string' ? prefill.slice(0, 120) : '';
         if (typeof dialog.showModal === 'function') dialog.showModal();
         else dialog.setAttribute('open', '');
         input.focus();
     };
 
-    button.addEventListener('click', open);
+    button.addEventListener('click', () => open());
 
     // Also open the dialog on /#request landings
     if (window.location.hash === '#request') {
-        open();
+        open(requested);
     }
 
     closers?.forEach((el) => el.addEventListener('click', () => dialog.close()));

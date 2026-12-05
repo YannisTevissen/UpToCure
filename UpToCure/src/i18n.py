@@ -111,9 +111,24 @@ STRINGS: dict[str, dict[str, str]] = {
         "zh": "“{query}”的搜索结果",
     },
     "search_no_results": {
-        "en": "No report matches this search. Try a shorter name, or request a report from the home page.",
-        "fr": "Aucun rapport ne correspond à cette recherche. Essayez un nom plus court, ou demandez un rapport depuis l’accueil.",
-        "zh": "没有与此搜索匹配的报告。请尝试更短的名称，或在首页申请新报告。",
+        "en": "No report covers this yet. You can ask for one below.",
+        "fr": "Aucun rapport ne traite encore ce sujet. Vous pouvez en demander un ci-dessous.",
+        "zh": "目前还没有关于此主题的报告。您可以在下方申请。",
+    },
+    "search_closest": {
+        "en": "No exact match. Closest reports:",
+        "fr": "Pas de correspondance exacte. Rapports les plus proches :",
+        "zh": "没有完全匹配的结果。最接近的报告：",
+    },
+    "search_mentions": {
+        "en": "Reports that mention “{query}”",
+        "fr": "Rapports qui mentionnent « {query} »",
+        "zh": "提到“{query}”的报告",
+    },
+    "search_request_cta": {
+        "en": "Request a report on “{query}”",
+        "fr": "Demander un rapport sur « {query} »",
+        "zh": "申请关于“{query}”的报告",
     },
     "report_back": {
         "en": "← Back to all reports",

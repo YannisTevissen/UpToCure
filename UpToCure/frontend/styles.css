@@ -1059,6 +1059,9 @@ a { color: var(--color-primary); }
     font-family: var(--font-display);
     font-size: 1.25rem;
 }
+.search-note { color: var(--color-text-muted); margin: 0 0 0.75rem; }
+.search-mentions-heading { margin: 1.5rem 0 0.75rem; color: var(--color-heading); font-size: 1rem; font-weight: 600; }
+.search-request { margin-top: 1.5rem; }
 .search-empty {
     background: var(--surface);
     border: 1px solid var(--border-soft);

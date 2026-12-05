@@ -17,6 +17,7 @@
 {% if query %}
 <h2 class="search-results-heading">{{ t('search_results_for', query=query) }}</h2>
 {% if results %}
+{% if offer_request %}<p class="search-note">{{ t('search_closest') }}</p>{% endif %}
 <ul class="report-index-list">
     {% for report in results %}
     <li>
@@ -29,6 +30,19 @@
 </ul>
 {% else %}
 <p class="search-empty">{{ t('search_no_results') }}</p>
+{% endif %}
+{% if mentions %}
+<h3 class="search-mentions-heading">{{ t('search_mentions', query=query) }}</h3>
+<ul class="report-index-list search-mentions">
+    {% for report in mentions %}
+    <li><a href="/reports/{{ lang }}/{{ report.slug }}"><span class="report-index-title">{{ report.title }}</span></a></li>
+    {% endfor %}
+</ul>
+{% endif %}
+{% if offer_request %}
+<section class="request-report-container search-request">
+    <a class="request-report-btn" href="{{ request_url }}">{{ t('search_request_cta', query=query) }}</a>
+</section>
 {% endif %}
 {% else %}
 <ul class="report-index-list">

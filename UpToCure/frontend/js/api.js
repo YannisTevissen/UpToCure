@@ -19,6 +19,13 @@ export async function listReports(language) {
     return data.reports || [];
 }
 
+export async function searchReports(language, query) {
+    const url = `/api/search?lang=${encodeURIComponent(language)}&q=${encodeURIComponent(query)}`;
+    const data = await fetch(url).then(jsonOrThrow);
+    if (data.error) throw new Error(data.message);
+    return data.results || [];
+}
+
 export async function getReport(language, slug) {
     const key = `report:${language}:${slug}`;
     if (memoryCache.has(key)) return memoryCache.get(key);

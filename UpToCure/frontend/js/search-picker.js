@@ -1,5 +1,10 @@
-import { listReports } from './api.js';
+import { listReports, searchReports } from './api.js';
 import { getCurrentLanguage } from './i18n.js';
+
+// Accent-, case- and punctuation-insensitive text for instant local matching.
+export function fold(text) {
+    return (text || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+}
 
 /**
  * Combobox for the home/search disease picker.
@@ -16,6 +21,8 @@ export class SearchPicker {
         this.dropdown = null;
         this.options = [];
         this.reports = [];
+        this.remoteSeq = 0;
+        this.remoteTimer = null;
 
         this._bind();
         this._load();
@@ -64,7 +71,7 @@ export class SearchPicker {
             option.type = 'button';
             option.className = 'dropdown-option';
             option.setAttribute('role', 'option');
-            option.dataset.title = report.title.toLowerCase();
+            option.dataset.title = fold(report.title);
             option.dataset.slug = report.slug;
             option.textContent = report.title;
             option.addEventListener('mousedown', (e) => {
@@ -84,7 +91,7 @@ export class SearchPicker {
     }
 
     _filterDropdown(term) {
-        const needle = term.trim().toLowerCase();
+        const needle = fold(term.trim());
         let visible = 0;
         this.options.forEach((option) => {
             const match = !needle || option.dataset.title.includes(needle);
@@ -96,6 +103,27 @@ export class SearchPicker {
         } else if (document.activeElement === this.input) {
             this._toggleDropdown(true);
         }
+        // Typos, abbreviations, other languages and genes: ask the server's search.
+        clearTimeout(this.remoteTimer);
+        if (term.trim().length >= 2) {
+            this.remoteTimer = setTimeout(() => this._remoteFilter(term.trim()), 150);
+        }
+    }
+
+    async _remoteFilter(term) {
+        const seq = ++this.remoteSeq;
+        let results;
+        try {
+            results = await searchReports(this.lang, term);
+        } catch (err) {
+            return;
+        }
+        if (seq !== this.remoteSeq || !this.dropdown || !results.length) return;
+        const order = results.map((r) => r.slug);
+        const bySlug = new Map(this.options.map((o) => [o.dataset.slug, o]));
+        this.options.forEach((o) => { o.style.display = order.includes(o.dataset.slug) ? '' : 'none'; });
+        order.forEach((slug) => { const o = bySlug.get(slug); if (o) this.dropdown.appendChild(o); });
+        if (document.activeElement === this.input) this._toggleDropdown(true);
     }
 
     _onKey(event) {
@@ -136,10 +164,10 @@ export function initBrowseFilter() {
     const letters = Array.from(document.querySelectorAll('[data-letter-jump]'));
 
     const apply = () => {
-        const needle = input.value.trim().toLowerCase();
+        const needle = fold(input.value.trim());
         const visibleLetters = new Set();
         items.forEach((item) => {
-            const title = (item.dataset.title || '').toLowerCase();
+            const title = fold(item.dataset.title || '');
             const match = !needle || title.includes(needle);
             item.hidden = !match;
             if (match && item.dataset.letter) visibleLetters.add(item.dataset.letter);
