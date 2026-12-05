@@ -356,6 +356,29 @@ def methodology_localized(lang: str):
     return _render_methodology(lang)
 
 
+# Report URLs that changed but are still linked from search results and other
+# sites (GA, 2026-12-05: the old PKAN URL was the most-read report before its
+# slug gained "-pkan").
+LEGACY_SLUGS = {
+    "pantothenate-kinase-associated-neurodegeneration": "pantothenate-kinase-associated-neurodegeneration-pkan",
+    "myofasciitis-a-macrophages": "macrophagic-myofasciitis",
+}
+# A truncated URL ("niemann-pick-diseas") redirects when it starts exactly one slug.
+MIN_SLUG_PREFIX = 10
+
+
+def _moved_report_slug(lang: str, slug: str) -> str | None:
+    """Current slug for an old or truncated report URL, or None."""
+    slugs = {r.slug for r in report_parser.list_reports(str(REPORTS_DIR), lang)}
+    if LEGACY_SLUGS.get(slug) in slugs:
+        return LEGACY_SLUGS[slug]
+    if len(slug) >= MIN_SLUG_PREFIX:
+        matches = [s for s in slugs if s.startswith(slug)]
+        if len(matches) == 1:
+            return matches[0]
+    return None
+
+
 @app.route("/reports/<lang>/<slug>")
 def report_page(lang: str, slug: str):
     lang = normalise_lang(lang)
@@ -364,6 +387,9 @@ def report_page(lang: str, slug: str):
 
     report = report_parser.get_report(str(REPORTS_DIR), lang, slug)
     if not report:
+        moved = _moved_report_slug(lang, slug)
+        if moved:
+            return redirect(seo.report_url(lang, moved), code=301)
         abort(404)
 
     # Related: pick a deterministic-but-varied set of other reports.

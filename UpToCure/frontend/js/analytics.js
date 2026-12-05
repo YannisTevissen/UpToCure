@@ -1,6 +1,8 @@
 import { config } from './config.js';
 
-if (config.googleAnalyticsId && !config.googleAnalyticsId.includes('XXXX')) {
+const onProductionHost = (config.analyticsHosts || []).includes(window.location.hostname);
+
+if (onProductionHost && config.googleAnalyticsId && !config.googleAnalyticsId.includes('XXXX')) {
     const script = document.createElement('script');
     script.async = true;
     script.src = `https://www.googletagmanager.com/gtag/js?id=${config.googleAnalyticsId}`;
