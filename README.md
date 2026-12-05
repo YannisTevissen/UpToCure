@@ -1,12 +1,26 @@
+<p align="center">
+  <img src="docs/assets/uptocure-banner.svg" alt="UpToCure" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://uptocure.com"><img alt="Website" src="https://img.shields.io/badge/live-uptocure.com-8ef0c9?labelColor=0a1b21"></a>
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11+-7dd8f0?labelColor=0a1b21&logo=python&logoColor=white">
+  <img alt="Flask" src="https://img.shields.io/badge/web-flask-7dd8f0?labelColor=0a1b21&logo=flask&logoColor=white">
+  <img alt="Languages" src="https://img.shields.io/badge/languages-EN%20%C2%B7%20FR%20%C2%B7%20%E4%B8%AD%E6%96%87-7dd8f0?labelColor=0a1b21">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-7dd8f0?labelColor=0a1b21"></a>
+</p>
+
+<p align="center">
+  <a href="#running-the-website-locally"><b>Run</b></a> ·
+  <a href="#generating-reports"><b>Generate</b></a> ·
+  <a href="#self-updating-pipeline"><b>Pipeline</b></a> ·
+  <a href="#deployment"><b>Deploy</b></a> ·
+  <a href="https://uptocure.com"><b>Live site</b></a>
+</p>
+
 # UpToCure
 
 UpToCure is a platform that presents up-to-date, AI-generated research summaries on rare diseases. Reports are written by an LLM-powered agent, translated automatically into French and Simplified Chinese, and served as a static-feeling website that is friendly to read and easy to share.
-
-<div align="center">
-
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-
-</div>
 
 ## Project layout
 
