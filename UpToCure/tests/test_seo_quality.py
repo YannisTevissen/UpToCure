@@ -301,3 +301,8 @@ def test_report_pages_load_the_phone_contents_button(cf_client):
     html = cf_client.get("/reports/en/cystic-fibrosis").get_data(as_text=True)
     assert 'src="/js/report-nav.js?v=' in html
     assert "report-nav.js" not in cf_client.get("/").get_data(as_text=True)
+
+
+def test_search_console_verification_tag(cf_client):
+    html = cf_client.get("/").get_data(as_text=True)
+    assert '<meta name="google-site-verification" content="UXwknaSN2xhGOTEOVAuZbn78JaHTRph7k7u7RRu92pA">' in html
