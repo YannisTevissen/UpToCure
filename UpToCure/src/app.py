@@ -465,6 +465,8 @@ def search_page():
 @app.route("/robots.txt")
 def robots_txt():
     body = (
+        "# Search engines and AI assistants are welcome to read and cite the reports.\n"
+        f"# A plain-text index for language models: {seo.SITE_URL}/llms.txt\n"
         "User-agent: *\n"
         "Allow: /\n"
         "Disallow: /api/\n"
@@ -472,6 +474,65 @@ def robots_txt():
         f"Sitemap: {seo.SITE_URL}/sitemap.xml\n"
     )
     return Response(body, mimetype="text/plain")
+
+
+LLMS_INTRO = (
+    "> Free, open-source summaries of recent research toward treatments and cures for rare diseases, "
+    "in English, French and Simplified Chinese. Each report is written by an AI research agent, refreshed "
+    "on a rolling basis, and links every claim to its source (peer-reviewed papers, clinical-trial registries, "
+    "regulators, patient organisations). Reports are not medical advice."
+)
+LLMS_SECTIONS = (
+    "Every report has the same sections: Overview, Scope of Recent Research, Major Breakthroughs and Emerging "
+    "Therapies, Clinical Trials and Experimental Approaches, Methodologies and Scientific Approaches, Leading "
+    "Institutions and Funding, Strengths, Limitations, and Challenges, Outlook and Future Directions, References. "
+    "Section anchors are the same in every language: #overview, #recent-research, #breakthroughs, "
+    "#clinical-trials, #methods, #institutions, #limitations, #outlook, #references."
+)
+
+
+def _llms_lines(lang: str) -> list[str]:
+    lines = []
+    for r in report_parser.list_reports(str(REPORTS_DIR), lang):
+        summary = " ".join((r.meta_description or r.summary or "").split())
+        updated = f" (updated {r.date_iso})" if r.date_iso else ""
+        lines.append(f"- [{r.title}]({seo.report_url(lang, r.slug)}): {summary}{updated}")
+    return lines
+
+
+@app.route("/llms.txt")
+def llms_txt():
+    """An index of every report for AI assistants (https://llmstxt.org)."""
+    langs = available_langs()
+    english = _llms_lines("en")
+    parts = [
+        "# UpToCure",
+        "",
+        LLMS_INTRO,
+        "",
+        f"UpToCure covers {len(english)} rare diseases. {LLMS_SECTIONS}",
+        "",
+        "## Reports",
+        "",
+        *english,
+        "",
+        "## About",
+        "",
+        f"- [Methodology]({seo.methodology_url('en')}): how reports are researched, written, translated and refreshed, and their limits",
+        f"- [Sitemap]({seo.site_url('/sitemap.xml')}): every page in every language",
+        "- [Source code](https://github.com/yannistevissen/UpToCure): the site and the report generator",
+    ]
+    names = {"fr": "Reports in French", "zh": "Reports in Simplified Chinese"}
+    optional = [code for code in langs if code != DEFAULT_LANG]
+    if optional:
+        parts += ["", "## Optional", ""]
+        for code in optional:
+            parts.append(f"- [{names.get(code, code)}]({seo.home_url(code)}): the same reports, translated")
+        for code in optional:
+            parts += ["", f"### {names.get(code, code)}", "", *_llms_lines(code)]
+    response = Response("\n".join(parts) + "\n", mimetype="text/plain")
+    response.headers["Content-Type"] = "text/plain; charset=utf-8"
+    return _cache(response, seconds=3600)
 
 
 @app.route("/sitemap.xml")

@@ -277,3 +277,21 @@ def test_chinese_og_card_renders(zh_client):
 def test_top_level_static_files_not_taken_by_language_routes(zh_client):
     assert zh_client.get("/styles.css").status_code == 200
     assert zh_client.get("/xx/").status_code in (301, 404)
+
+
+def test_llms_txt_lists_every_report(cf_client):
+    res = cf_client.get("/llms.txt")
+    assert res.status_code == 200
+    assert res.mimetype == "text/plain"
+    text = res.get_data(as_text=True)
+    assert text.startswith("# UpToCure\n\n> ")
+    assert "- [Cystic Fibrosis](https://uptocure.com/reports/en/cystic-fibrosis): Cystic fibrosis (CF) is" in text
+    assert "(updated 2026-11-13)" in text
+    assert "## Optional" in text and "Reports in French" in text
+    assert "- [Mucoviscidose](https://uptocure.com/reports/fr/cystic-fibrosis)" in text
+
+
+def test_robots_points_to_llms_txt(cf_client):
+    text = cf_client.get("/robots.txt").get_data(as_text=True)
+    assert "https://uptocure.com/llms.txt" in text
+    assert "User-agent: *\nAllow: /" in text
