@@ -15,6 +15,7 @@ const STRINGS = {
         share: 'Share', shareLinkedIn: 'LinkedIn', shareX: 'X',
         shareEmail: 'Email', shareCopy: 'Copy link',
         copied: 'Link copied to clipboard',
+        contents: 'Contents', backToTop: 'Back to top',
     },
     fr: {
         loading: 'Chargement…',
@@ -27,6 +28,7 @@ const STRINGS = {
         share: 'Partager', shareLinkedIn: 'LinkedIn', shareX: 'X',
         shareEmail: 'Email', shareCopy: 'Copier le lien',
         copied: 'Lien copié dans le presse-papiers',
+        contents: 'Sommaire', backToTop: 'Retour en haut',
     },
     zh: {
         loading: '加载中…',
@@ -39,6 +41,7 @@ const STRINGS = {
         share: '分享', shareLinkedIn: 'LinkedIn', shareX: 'X',
         shareEmail: '电子邮件', shareCopy: '复制链接',
         copied: '链接已复制到剪贴板',
+        contents: '目录', backToTop: '返回顶部',
     },
 };
 

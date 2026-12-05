@@ -1288,3 +1288,56 @@ sup.cite + sup.cite { margin-left: 0.25rem; }
         transition: none !important;
     }
 }
+
+/* Phones ----------------------------------------------------------------- */
+/* Citation numbers keep their look but get a tap area of about 28 x 27 px
+   (WCAG 2.2 asks for 24 px): the hit area grows, the line does not. */
+.report-body sup.cite a { position: relative; }
+.report-body sup.cite a::after { content: ""; position: absolute; inset: -6px -3px; }
+
+/* Floating "Contents" button and section list on report pages (report-nav.js). */
+.toc-fab, .toc-sheet { display: none; }
+@media (max-width: 768px) {
+    .toc-fab {
+        position: fixed;
+        right: 16px;
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        z-index: 50;
+        display: inline-flex;
+        align-items: center;
+        min-height: 48px;
+        padding: 0 1.1rem;
+        border-radius: 999px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: var(--color-heading);
+        font: inherit;
+        font-weight: 600;
+        box-shadow: var(--shadow-strong);
+        cursor: pointer;
+    }
+    .toc-sheet {
+        position: fixed;
+        left: 8px;
+        right: 8px;
+        bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+        z-index: 50;
+        display: block;
+        max-height: 60vh;
+        overflow-y: auto;
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-strong);
+        padding: 0.25rem 0;
+    }
+    .toc-fab[hidden], .toc-sheet[hidden] { display: none; }
+    .toc-sheet a {
+        display: block;
+        padding: 0.7rem 1rem;
+        color: var(--color-primary-strong);
+        text-decoration: none;
+    }
+    .toc-sheet a:first-child { color: var(--color-text-muted); border-bottom: 1px solid var(--border-soft); }
+    .toc-sheet a[aria-current="true"] { font-weight: 600; background: var(--surface-muted); }
+}

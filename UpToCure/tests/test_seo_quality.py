@@ -295,3 +295,9 @@ def test_robots_points_to_llms_txt(cf_client):
     text = cf_client.get("/robots.txt").get_data(as_text=True)
     assert "https://uptocure.com/llms.txt" in text
     assert "User-agent: *\nAllow: /" in text
+
+
+def test_report_pages_load_the_phone_contents_button(cf_client):
+    html = cf_client.get("/reports/en/cystic-fibrosis").get_data(as_text=True)
+    assert 'src="/js/report-nav.js?v=' in html
+    assert "report-nav.js" not in cf_client.get("/").get_data(as_text=True)
