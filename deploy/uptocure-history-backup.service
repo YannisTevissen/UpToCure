@@ -1,0 +1,10 @@
+[Unit]
+Description=Back up the UpToCure report version history to S3
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/home/ubuntu/UpToCure/deploy/backup-report-history.sh
+Nice=10

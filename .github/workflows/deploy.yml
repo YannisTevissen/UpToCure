@@ -59,9 +59,14 @@ jobs:
             (cd /home/ubuntu/UpToCure/reports_generator && pdm install --prod)
             sudo cp /home/ubuntu/UpToCure/deploy/uptocure-refresh.service \
                     /home/ubuntu/UpToCure/deploy/uptocure-refresh.timer \
+                    /home/ubuntu/UpToCure/deploy/uptocure-history-backup.service \
+                    /home/ubuntu/UpToCure/deploy/uptocure-history-backup.timer \
                     /etc/systemd/system/
             sudo systemctl daemon-reload
             sudo systemctl enable --now uptocure-refresh.timer
+            # Nightly S3 backup of the report version history (needs the AWS CLI).
+            command -v aws >/dev/null 2>&1 || sudo snap install aws-cli --classic
+            sudo systemctl enable --now uptocure-history-backup.timer
             # CJK font so Chinese Open Graph cards render (installed once).
             if ! dpkg -s fonts-noto-cjk >/dev/null 2>&1; then
               sudo apt-get update -qq

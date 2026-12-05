@@ -67,7 +67,16 @@ git log --stat -- "en/Pompe Disease.md"        # every version of one report
 git diff HEAD~1 -- "fr/Pompe Disease.md"       # what the last run changed
 ```
 
-The history lives only on the server, so the backup below matters even more.
+It is backed up every morning at 06:30 to the private, versioned bucket
+`s3://uptocure-report-history-100770781887/history/reports-history.bundle`
+(eu-west-1) by `uptocure-history-backup.timer`. Each upload becomes a new S3
+version. The server's IAM role, `uptocure-ec2-history-backup`, may only put
+objects under `history/`. To restore, on any machine with AWS access:
+
+```bash
+aws s3 cp s3://uptocure-report-history-100770781887/history/reports-history.bundle .
+git clone reports-history.bundle reports
+```
 
 ## Backup (optional but recommended)
 

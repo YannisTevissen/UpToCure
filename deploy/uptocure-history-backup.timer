@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily S3 backup of the UpToCure report version history
+
+[Timer]
+# After the nightly refresh (03:17), which can run for over an hour.
+OnCalendar=*-*-* 06:30:00
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
