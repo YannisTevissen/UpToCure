@@ -97,7 +97,7 @@ Each disease has a real, indexable URL like `https://uptocure.com/reports/en/cys
   - `BreadcrumbList` for the navigation trail
 - Breadcrumbs in the visible HTML.
 - The `MedicalCondition` in the article JSON-LD carries Orphanet / OMIM / ICD-10 / MeSH codes and `sameAs` links (Wikidata, Wikipedia, Orphanet) where reviewed data exists, plus `publishingPrinciples` (methodology) and a `maintainer`. `datePublished` comes from `first_published`, which the refresh job preserves across regenerations.
-- Duplicate URLs (trailing slash, uppercase slugs, `/index.html`, `/fr`) 301 to the canonical https URL; `/favicon.ico` and `/manifest.webmanifest` exist; CSS/JS are served with a content hash and cached for a year; HSTS is on. `deploy/nginx-www-redirect.conf` redirects `www.uptocure.com`.
+- Duplicate URLs (trailing slash, uppercase slugs, `/index.html`, `/fr`) 301 to the canonical https URL; `/favicon.ico` and `/manifest.webmanifest` exist; CSS/JS are served with a content hash and cached for a year; HSTS is on. `www.uptocure.com` 301s to `https://uptocure.com` (nginx, see `deploy/README.md`).
 - A "More disease reports" section with internal links to related reports (deterministic per slug so it's stable for crawlers).
 
 The homepage server-renders the **full alphabetical list** of every report as plain `<a>` links so crawlers discover the catalog without executing JavaScript. The interactive carousel is added on top for human visitors and uses the same canonical URLs.
