@@ -13,6 +13,8 @@ Designed to run unattended (systemd timer / cron) on the server. Each run:
    and translates every English report that is missing or older than its
    translation in the target languages.
 4. Writes `last_run.json` to the state dir for the website's status endpoint.
+5. Commits the content directory to its own git history before and after the
+   run, so no regenerated report overwrites its previous version for good.
 
 Environment:
     UPTOCURE_REPORTS_DIR         content root (default: repo UpToCure/reports)
@@ -32,6 +34,7 @@ import json
 import logging
 import os
 import re
+import subprocess
 import sys
 import unicodedata
 from pathlib import Path
@@ -109,6 +112,46 @@ def stamp_first_published(path: Path, iso_date: str | None) -> None:
 
 
 # ----- catalog -------------------------------------------------------------------
+
+# ----- version history -------------------------------------------------------------
+
+def snapshot_versions(root: Path, message: str) -> str | None:
+    """Commit the content directory to its own git history; return the short id.
+
+    Each regeneration or re-translation overwrites a report file, so this
+    history is the only record of what a report said before: what changed
+    between versions, and whether new evidence justified it. Returns None
+    when nothing changed, when disabled (UPTOCURE_VERSION_HISTORY=0) or on any
+    git failure. It never raises, so a history problem can't stop a refresh.
+    """
+    if os.environ.get("UPTOCURE_VERSION_HISTORY", "1") == "0":
+        return None
+
+    def git(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=300, check=False)
+
+    try:
+        if not (root / ".git").exists():
+            if git("init", "-q", "-b", "main").returncode:
+                logger.warning("Version history: git init failed in %s", root)
+                return None
+            git("config", "user.name", "UpToCure refresh")
+            git("config", "user.email", "refresh@uptocure.invalid")
+        ignore = root / ".gitignore"
+        if not ignore.exists():
+            ignore.write_text(".state/og-cache/\n", encoding="utf-8")
+        git("add", "-A")
+        if git("diff", "--cached", "--quiet").returncode == 0:
+            return None
+        result = git("commit", "-q", "-m", message)
+        if result.returncode:
+            logger.warning("Version history: commit failed: %s", result.stderr.strip()[:300])
+            return None
+        return git("rev-parse", "--short", "HEAD").stdout.strip() or None
+    except (OSError, subprocess.SubprocessError) as exc:
+        logger.warning("Version history snapshot failed: %s", exc)
+        return None
+
 
 def load_catalog(state_dir: Path) -> tuple[list[str], list[str]]:
     """Catalog diseases (yaml + accepted user requests) and target languages."""
@@ -368,6 +411,12 @@ def run(argv=None) -> int:
         logger.info("Dry run. Would translate: %d file(s)", len(translations))
         return 0
 
+    # Anything changed since the last run (by hand, or by a run that failed
+    # before its own snapshot) is kept before this run overwrites it.
+    before = snapshot_versions(reports_root, f"snapshot before refresh {started:%Y-%m-%d %H:%M}Z")
+    if before:
+        logger.info("Version history: saved pending changes as %s", before)
+
     for disease in to_generate:
         if ledger.month_total() >= budget:
             logger.warning("Monthly budget $%.2f reached, stopping generation", budget)
@@ -425,6 +474,14 @@ def run(argv=None) -> int:
     (state_dir / "last_run.json").write_text(
         json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8",
     )
+    changed = summary["generated"] + summary["translated"]
+    version = snapshot_versions(
+        reports_root,
+        f"refresh {started:%Y-%m-%d}: {len(summary['generated'])} generated, "
+        f"{len(summary['translated'])} translated\n\n" + "\n".join(f"- {name}" for name in changed),
+    )
+    if version:
+        logger.info("Version history: committed %s", version)
     logger.info(
         "Refresh complete: %d generated, %d translated, month spend $%.2f",
         len(summary["generated"]), len(summary["translated"]), summary["month_spend_usd"],
